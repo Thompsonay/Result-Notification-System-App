@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -i \".cs$\")",
+      "Bash(dotnet build *)",
+      "Bash(dotnet ef *)",
+      "Bash(xargs rm *)",
+      "Bash(dotnet new *)",
+      "Bash(dotnet sln *)",
+      "Bash(dotnet add *)",
+      "Bash(python -c ' *)",
+      "Bash(powershell *)",
+      "Bash(dotnet restore *)"
+    ]
+  }
+}
