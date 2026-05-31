@@ -1,0 +1,300 @@
+@page
+@model Result_Notification_System.Pages.AdminResultsUploadModel
+@{
+    ViewData["Title"] = "Upload Results";
+    Layout = "_Layout";
+}
+
+<!-- Breadcrumb -->
+<div class="breadcrumb-trail mb-3">
+    <a asp-page="/AdminDashboard">Dashboard</a>
+    <span class="sep">/</span>
+    <a asp-page="/AdminResults">Results</a>
+    <span class="sep">/</span>
+    <span>Upload Results</span>
+</div>
+
+<h1 class="page-title mb-1">Upload Semester Results</h1>
+<p style="font-size:13px; color:var(--text-muted); margin-bottom:28px;">
+    Upload results department by department. Select a department first, then upload the CSV for that department only.
+</p>
+
+<!-- Upload Result Banner -->
+@if (Model.LastUpload != null)
+{
+    var u = Model.LastUpload;
+    bool hasErr = u.Errors > 0;
+    <div class="import-banner @(hasErr && u.Saved == 0 ? "import-banner-warn" : "import-banner-ok") mb-4">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <i class="bi @(hasErr && u.Saved == 0 ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill")" style="font-size:18px;"></i>
+            <div>
+                <strong>Upload complete</strong>
+                <span style="margin-left:12px;">
+                    <span class="import-stat ok"><i class="bi bi-check-circle"></i> @u.Saved saved</span>
+                    @if (u.Notified > 0)
+                    {
+                        <span class="import-stat notified"><i class="bi bi-send-check"></i> @u.Notified notified</span>
+                    }
+                    @if (u.NoContact > 0)
+                    {
+                        <span class="import-stat nocontact"><i class="bi bi-person-x"></i> @u.NoContact no contact</span>
+                    }
+                    @if (hasErr)
+                    {
+                        <span class="import-stat err"><i class="bi bi-x-circle"></i> @u.Errors errors</span>
+                    }
+                </span>
+            </div>
+        </div>
+        @if (u.ErrorMessages.Any())
+        {
+            <ul class="import-errors mt-2">
+                @foreach (var msg in u.ErrorMessages) { <li>@msg</li> }
+            </ul>
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Upload Form -->
+    <div class="col-xl-8">
+        <form method="post" enctype="multipart/form-data" id="uploadForm">
+            @Html.AntiForgeryToken()
+            <div class="upload-form-wrap">
+
+                <!-- Step 1: Department -->
+                <div class="upload-form-section" id="deptSection">
+                    <div class="ufs-step-badge">Step 1</div>
+                    <div class="ufs-title">Select Department</div>
+                    <div class="ufs-desc">Choose which department's results you are uploading. Only students from this department will be processed.</div>
+                    <div style="position:relative;">
+                        <i class="bi bi-building" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:15px;pointer-events:none;"></i>
+                        <input type="text" name="Department" id="deptInput" class="form-control"
+                               style="padding-left:38px;font-size:14px;"
+                               placeholder="e.g. Computer Science"
+                               value="@Model.Department"
+                               list="deptOptions" autocomplete="off" required
+                               oninput="onDeptInput(this.value)" />
+                        <datalist id="deptOptions">
+                            <option value="Computer Science" />
+                            <option value="Electrical Engineering" />
+                            <option value="Civil Engineering" />
+                            <option value="Medicine" />
+                            <option value="Law" />
+                            <option value="Accounting" />
+                            <option value="Business Administration" />
+                            <option value="Mass Communication" />
+                        </datalist>
+                    </div>
+                    <div id="deptBadge" class="dept-selected-badge" style="display:@(string.IsNullOrEmpty(Model.Department) ? "none" : "flex");">
+                        <i class="bi bi-building-check"></i>
+                        Uploading for: <strong id="deptBadgeText">@Model.Department</strong>
+                    </div>
+                </div>
+
+                <!-- Step 2: Session & Semester -->
+                <div class="upload-form-section" id="step2Section" style="opacity:@(string.IsNullOrEmpty(Model.Department) ? "0.4" : "1");pointer-events:@(string.IsNullOrEmpty(Model.Department) ? "none" : "all");">
+                    <div class="ufs-step-badge">Step 2</div>
+                    <div class="ufs-title">Academic Period</div>
+                    <div class="ufs-desc">Specify the session and semester these results belong to.</div>
+                    <div class="form-2col">
+                        <div>
+                            <label class="form-label">Academic Session</label>
+                            <input name="Session" value="@Model.Session" class="form-control" placeholder="e.g. 2023/2024" required />
+                        </div>
+                        <div>
+                            <label class="form-label">Semester</label>
+                            <select name="Semester" class="form-select" required>
+                                <option value="">Select Semester</option>
+                                <option value="First Semester" selected="@(Model.Semester == "First Semester" ? "selected" : null)">First Semester</option>
+                                <option value="Second Semester" selected="@(Model.Semester == "Second Semester" ? "selected" : null)">Second Semester</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Level</label>
+                            <input name="Level" value="@Model.Level" class="form-control" placeholder="e.g. 300" required />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: CSV Upload -->
+                <div class="upload-form-section" id="step3Section" style="opacity:@(string.IsNullOrEmpty(Model.Department) ? "0.4" : "1");pointer-events:@(string.IsNullOrEmpty(Model.Department) ? "none" : "all");">
+                    <div class="ufs-step-badge">Step 3</div>
+                    <div class="ufs-title">Results CSV File</div>
+                    <div class="ufs-desc">
+                        Columns: <code>FullName, MatricNumber, Department, Level</code> then one column per course code (e.g. <code>CSC201, CSC203, CSC205</code>).
+                        Scores must be numbers from 0–100. Grades are calculated automatically.
+                        Only rows where Department matches <strong id="deptHintInline">the selected department</strong> will be saved.
+                    </div>
+
+                    <div class="upload-drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+                        <i class="bi bi-cloud-upload-fill" style="font-size:36px; color:var(--accent); display:block; margin-bottom:10px;"></i>
+                        <div class="upload-title">Drop your CSV here</div>
+                        <div class="upload-desc">or click to browse — .csv files only</div>
+                        <div id="fileNameDisplay" style="font-size:13px; color:var(--accent); margin-top:10px; font-weight:600; display:none;"></div>
+                    </div>
+                    <input type="file" id="csvFile" name="csvFile" accept=".csv"
+                           class="d-none" onchange="handleFile(this)" />
+                </div>
+
+                <!-- Footer -->
+                <div class="upload-footer">
+                    <a asp-page-handler="Template" asp-page="/AdminResultsUpload" class="btn-outline-dark" style="padding:9px 18px;">
+                        <i class="bi bi-download"></i> Download Template
+                    </a>
+                    <div class="d-flex gap-2">
+                        <a asp-page="/AdminResults" class="btn-outline-dark" style="padding:9px 18px;">Cancel</a>
+                        <button type="submit" class="btn-primary-dark" id="submitBtn" disabled>
+                            <i class="bi bi-upload"></i>
+                            <span id="submitBtnText">Upload Results</span>
+                            <span class="spinner-border spinner-border-sm d-none" id="submitSpinner"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Side Panel -->
+    <div class="col-xl-4">
+
+        <!-- Grading Scale -->
+        <div class="sa-card mb-4">
+            <div class="sa-card-header" style="background:var(--accent); border:none;">
+                <div style="color:var(--primary);">
+                    <div style="font-size:10px; font-weight:700; letter-spacing:1px;">GRADING POLICY</div>
+                    <div style="font-size:13px; font-weight:600; margin-top:2px;">Standard Academic Scale</div>
+                </div>
+                <i class="bi bi-info-circle-fill" style="color:var(--primary); font-size:18px;"></i>
+            </div>
+            <div class="sa-card-body" style="padding:16px 20px;">
+                <table style="width:100%; font-size:13px; border-collapse:collapse;">
+                    <tr style="font-weight:700; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px;">
+                        <td style="padding:4px 0;">Score</td><td>Grade</td>
+                    </tr>
+                    @foreach (var g in new[] { ("70 – 100", "A"), ("60 – 69", "B"), ("50 – 59", "C"), ("40 – 49", "D"), ("0 – 39", "F") })
+                    {
+                        <tr style="border-top:1px solid var(--border);">
+                            <td style="padding:6px 0; color:var(--text-muted);">@g.Item1</td>
+                            <td style="font-weight:700; color:var(--accent);">@g.Item2</td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Uploads -->
+        <div class="recent-uploads-panel">
+            <div class="rup-title">Recent Uploads</div>
+            @if (Model.RecentUploads.Any())
+            {
+                @foreach (var r in Model.RecentUploads)
+                {
+                    <div class="recent-upload-item">
+                        <div>
+                            <div class="rui-name">@r.Department</div>
+                            <div class="rui-meta">@r.Session · @r.Semester · Level @r.Level</div>
+                            <div class="rui-meta">@r.StudentCount student@(r.StudentCount == 1 ? "" : "s") · @r.UploadedAt.ToString("MMM dd, yyyy")</div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px 0;">No uploads yet</p>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+    .import-banner { padding:14px 18px; border-radius:10px; font-size:13px; }
+    .import-banner-ok   { background:rgba(34,197,94,.1);  border:1px solid rgba(34,197,94,.25); color:#166534; }
+    .import-banner-warn { background:rgba(234,179,8,.1);  border:1px solid rgba(234,179,8,.3);  color:#713f12; }
+    .import-stat { display:inline-flex; align-items:center; gap:5px; margin-right:14px; font-weight:600; }
+    .import-stat.ok       { color:#16a34a; }
+    .import-stat.notified { color:#2563eb; }
+    .import-stat.nocontact{ color:#d97706; }
+    .import-stat.err      { color:#dc2626; }
+    .import-errors { margin:6px 0 0 24px; padding:0; list-style:disc; font-size:12px; color:#b45309; }
+    .btn-outline-dark { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1.5px solid var(--border); color:var(--text); border-radius:8px; padding:8px 16px; font-size:13px; font-weight:500; cursor:pointer; text-decoration:none; transition:border-color .15s,background .15s; }
+    .btn-outline-dark:hover { border-color:var(--accent); color:var(--accent); }
+    code { background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-size:12px; }
+
+    /* Step badge */
+    .ufs-step-badge {
+        display:inline-block; background:var(--accent); color:#fff;
+        font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+        padding:3px 10px; border-radius:20px; margin-bottom:8px;
+    }
+
+    /* Dept selected badge */
+    .dept-selected-badge {
+        display:flex; align-items:center; gap:8px;
+        margin-top:12px; padding:10px 14px;
+        background:#eef2ff; border:1.5px solid #c7d2fe;
+        border-radius:10px; font-size:13px; color:#4338ca; font-weight:500;
+    }
+    .dept-selected-badge i { font-size:16px; }
+
+    /* Smooth unlock animation */
+    #step2Section, #step3Section {
+        transition: opacity .3s ease;
+    }
+</style>
+<script>
+    function onDeptInput(val) {
+        const v = val.trim();
+        const badge = document.getElementById('deptBadge');
+        const badgeText = document.getElementById('deptBadgeText');
+        const hint = document.getElementById('deptHintInline');
+        const step2 = document.getElementById('step2Section');
+        const step3 = document.getElementById('step3Section');
+
+        if (v) {
+            badge.style.display = 'flex';
+            badgeText.textContent = v;
+            hint.textContent = '"' + v + '"';
+            step2.style.opacity = '1';
+            step2.style.pointerEvents = 'all';
+            step3.style.opacity = '1';
+            step3.style.pointerEvents = 'all';
+        } else {
+            badge.style.display = 'none';
+            hint.textContent = 'the selected department';
+            step2.style.opacity = '0.4';
+            step2.style.pointerEvents = 'none';
+            step3.style.opacity = '0.4';
+            step3.style.pointerEvents = 'none';
+        }
+    }
+
+    function handleFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        document.getElementById('fileNameDisplay').textContent = '📎 ' + file.name;
+        document.getElementById('fileNameDisplay').style.display = 'block';
+        document.getElementById('submitBtn').disabled = false;
+    }
+
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+        e.preventDefault(); dz.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (!file || !file.name.endsWith('.csv')) { alert('Please drop a .csv file.'); return; }
+        const dt = new DataTransfer(); dt.items.add(file);
+        const input = document.getElementById('csvFile');
+        input.files = dt.files;
+        handleFile(input);
+    });
+
+    document.getElementById('uploadForm').addEventListener('submit', function () {
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitSpinner').classList.remove('d-none');
+        document.getElementById('submitBtnText').textContent = 'Processing...';
+    });
+</script>
+}

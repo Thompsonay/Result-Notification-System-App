@@ -1,0 +1,44 @@
+@{
+    var successMsg = TempData["SuccessMessage"] as string;
+    var errorMsg   = TempData["ErrorMessage"]   as string;
+}
+
+<div class="toast-container-sa">
+
+    @if (!string.IsNullOrEmpty(successMsg))
+    {
+        <div class="sa-toast toast-success" id="toast-success">
+            <div class="t-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="flex-1">
+                <div class="t-title">Success</div>
+                <div class="t-msg">@successMsg</div>
+            </div>
+            <button type="button" class="btn-close" onclick="this.closest('.sa-toast').remove()"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(errorMsg))
+    {
+        <div class="sa-toast toast-error" id="toast-error">
+            <div class="t-icon"><i class="bi bi-exclamation-circle-fill"></i></div>
+            <div class="flex-1">
+                <div class="t-title">Error</div>
+                <div class="t-msg">@errorMsg</div>
+            </div>
+            <button type="button" class="btn-close" onclick="this.closest('.sa-toast').remove()"></button>
+        </div>
+    }
+
+</div>
+
+@if (!string.IsNullOrEmpty(successMsg) || !string.IsNullOrEmpty(errorMsg))
+{
+    <script>
+        setTimeout(function () {
+            document.querySelectorAll('.sa-toast').forEach(function (el) {
+                el.style.animation = 'toastIn .3s ease reverse forwards';
+                setTimeout(() => el.remove(), 300);
+            });
+        }, 4000);
+    </script>
+}

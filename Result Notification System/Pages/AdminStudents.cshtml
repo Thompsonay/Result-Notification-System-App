@@ -1,0 +1,380 @@
+@page
+@model Result_Notification_System.Pages.AdminStudentsModel
+@{
+    ViewData["Title"] = "Students";
+    Layout = "_Layout";
+}
+
+<!-- Import Result Banner -->
+@if (Model.LastImport != null)
+{
+    var imp = Model.LastImport;
+    var hasErrors = imp.Errors > 0;
+    <div class="import-banner @(hasErrors ? "import-banner-warn" : "import-banner-ok") mb-4">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <i class="bi @(hasErrors ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill")" style="font-size:18px;"></i>
+            <div>
+                <strong>Import complete</strong>
+                <span style="margin-left:12px;">
+                    <span class="import-stat ok"><i class="bi bi-plus-circle"></i> @imp.Imported new</span>
+                    <span class="import-stat upd"><i class="bi bi-arrow-repeat"></i> @imp.Updated updated</span>
+                    @if (hasErrors)
+                    {
+                        <span class="import-stat err"><i class="bi bi-x-circle"></i> @imp.Errors errors</span>
+                    }
+                </span>
+            </div>
+        </div>
+        @if (imp.ErrorMessages.Any())
+        {
+            <ul class="import-errors mt-2">
+                @foreach (var msg in imp.ErrorMessages)
+                {
+                    <li>@msg</li>
+                }
+                @if (imp.Errors > imp.ErrorMessages.Count)
+                {
+                    <li>…and @(imp.Errors - imp.ErrorMessages.Count) more errors.</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+<!-- Page Header -->
+<div class="d-flex align-items-start justify-content-between mb-4">
+    <div class="page-header mb-0">
+        <h1 class="page-title">Students</h1>
+        <p class="page-sub" style="margin:2px 0 0; font-size:13px; color:var(--text-muted);">
+            @Model.TotalCount student@(Model.TotalCount == 1 ? "" : "s") on record
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn-outline-dark" onclick="openImportModal()">
+            <i class="bi bi-upload"></i> Import CSV
+        </button>
+        <a asp-page="/AdminStudentsCreate" class="btn-primary-dark">
+            <i class="bi bi-plus-lg"></i> Add Student
+        </a>
+    </div>
+</div>
+
+<!-- Filters Row -->
+<div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+    <form method="get" class="d-flex align-items-center gap-3 flex-wrap">
+        <div class="topbar-search" style="max-width:280px; position:relative;">
+            <i class="bi bi-search topbar-search-icon"></i>
+            <input name="search" value="@Model.Search" class="form-control" placeholder="Search name or matric…" />
+        </div>
+        <select name="department" class="filter-select" style="min-width:180px;">
+            <option value="">All Departments</option>
+            <option value="Computer Science" selected="@(Model.Department == "Computer Science" ? "selected" : null)">Computer Science</option>
+            <option value="Electrical Engineering" selected="@(Model.Department == "Electrical Engineering" ? "selected" : null)">Electrical Engineering</option>
+            <option value="Civil Engineering" selected="@(Model.Department == "Civil Engineering" ? "selected" : null)">Civil Engineering</option>
+            <option value="Medicine" selected="@(Model.Department == "Medicine" ? "selected" : null)">Medicine</option>
+            <option value="Law" selected="@(Model.Department == "Law" ? "selected" : null)">Law</option>
+            <option value="Accounting" selected="@(Model.Department == "Accounting" ? "selected" : null)">Accounting</option>
+        </select>
+        <select name="level" class="filter-select">
+            <option value="">All Levels</option>
+            <option value="100" selected="@(Model.Level == "100" ? "selected" : null)">100 Level</option>
+            <option value="200" selected="@(Model.Level == "200" ? "selected" : null)">200 Level</option>
+            <option value="300" selected="@(Model.Level == "300" ? "selected" : null)">300 Level</option>
+            <option value="400" selected="@(Model.Level == "400" ? "selected" : null)">400 Level</option>
+            <option value="500" selected="@(Model.Level == "500" ? "selected" : null)">500 Level</option>
+        </select>
+        <button type="submit" class="btn-primary-dark" style="padding:8px 16px;">Filter</button>
+    </form>
+    <div style="font-size:13px; color:var(--text-muted);">
+        Showing <strong>@Model.Students.Count</strong> of <strong>@Model.TotalCount</strong>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="sa-table-wrapper">
+    @if (Model.Students.Any())
+    {
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>Matric No</th>
+                    <th>Full Name</th>
+                    <th>Department</th>
+                    <th>Level</th>
+                    <th>Parent Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var colors = new[] { "", "blue", "green", "purple", "rose", "sky" };
+                    int i = 0;
+                }
+                @foreach (var s in Model.Students)
+                {
+                    var col = colors[i % colors.Length];
+                    var parts = s.FullName.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+                    var av = string.Join("", parts.Take(2).Select(p => p[0].ToString().ToUpper()));
+                    i++;
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:13px; font-weight:500;">@s.MatricNumber</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="table-avatar @col">@av</div>
+                                <div class="table-name">@s.FullName</div>
+                            </div>
+                        </td>
+                        <td style="color:var(--text-muted);">@s.Department</td>
+                        <td style="font-weight:600;">@s.Level L</td>
+                        <td>
+                            @if (s.HasParent)
+                            {
+                                <span class="badge-linked"><i class="bi bi-circle-fill" style="font-size:7px; margin-right:4px;"></i> Linked</span>
+                            }
+                            else
+                            {
+                                <span class="badge-not-linked"><i class="bi bi-circle" style="font-size:7px; margin-right:4px;"></i> Not Linked</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a asp-page="/AdminStudentsEdit" asp-route-id="@s.Id"
+                                   class="btn-icon-action" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id"
+                                      onsubmit="return confirm('Delete @s.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn-icon-action btn-danger-sm" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div class="sa-pagination">
+            <span>Showing @((Model.PageNum - 1) * Model.PageSize + 1)–@(Math.Min(Model.PageNum * Model.PageSize, Model.TotalCount)) of @Model.TotalCount entries</span>
+            <div class="sa-page-btns">
+                @if (Model.PageNum > 1)
+                {
+                    <a asp-page="/AdminStudents" asp-route-page="@(Model.PageNum - 1)"
+                       asp-route-search="@Model.Search" asp-route-department="@Model.Department"
+                       asp-route-level="@Model.Level" class="sa-page-btn">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                }
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <a asp-page="/AdminStudents" asp-route-page="@p"
+                       asp-route-search="@Model.Search" asp-route-department="@Model.Department"
+                       asp-route-level="@Model.Level" class="sa-page-btn @(p == Model.PageNum ? "active" : "")">@p</a>
+                }
+                @if (Model.PageNum < Model.TotalPages)
+                {
+                    <a asp-page="/AdminStudents" asp-route-page="@(Model.PageNum + 1)"
+                       asp-route-search="@Model.Search" asp-route-department="@Model.Department"
+                       asp-route-level="@Model.Level" class="sa-page-btn">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-mortarboard"></i></div>
+            <div class="empty-title">No students found</div>
+            <div class="empty-desc">
+                Upload a CSV file to bulk-import students, or add them one at a time.
+            </div>
+            <div class="d-flex gap-3 justify-content-center">
+                <button class="btn-primary-dark" onclick="openImportModal()">
+                    <i class="bi bi-upload"></i> Import CSV
+                </button>
+                <a asp-page="/AdminStudentsCreate" class="btn-outline-dark">
+                    <i class="bi bi-plus-lg"></i> Add Manually
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- ── Import Modal ── -->
+<div id="importOverlay" class="modal-overlay" style="display:none;" onclick="closeImportModal(event)">
+    <div class="modal-panel" style="max-width:520px;">
+
+        <div class="modal-panel-header">
+            <div>
+                <h3 class="modal-panel-title">Import Students</h3>
+                <p class="modal-panel-sub">Upload a CSV file to add or update student records in bulk.</p>
+            </div>
+            <button class="modal-close-btn" onclick="closeImportModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <!-- Template download -->
+        <div class="import-template-bar">
+            <i class="bi bi-file-earmark-spreadsheet" style="font-size:20px; color:var(--accent);"></i>
+            <div style="flex:1;">
+                <div style="font-weight:600; font-size:13px;">CSV Template</div>
+                <div style="font-size:12px; color:var(--text-muted);">MatricNumber · FullName · Department · Level · ParentName · ParentEmail · ParentWhatsApp</div>
+            </div>
+            <a asp-page="/AdminStudents" asp-page-handler="Template" class="btn-outline-dark" style="font-size:12px; padding:6px 12px; white-space:nowrap;">
+                <i class="bi bi-download"></i> Download
+            </a>
+        </div>
+
+        <!-- Upload form -->
+        <form method="post" asp-page-handler="Import" enctype="multipart/form-data" id="importForm">
+            @Html.AntiForgeryToken()
+
+            <!-- Department Filter -->
+            <div style="margin-bottom:18px;">
+                <label class="form-label" style="font-size:13px;font-weight:600;color:var(--text);display:block;margin-bottom:6px;">
+                    Department <span style="color:var(--text-muted);font-weight:400;">(optional — leave blank to import all)</span>
+                </label>
+                <div style="position:relative;">
+                    <i class="bi bi-building" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:14px;pointer-events:none;"></i>
+                    <input type="text" name="filterDepartment" id="filterDepartment"
+                           class="form-control" style="padding-left:34px;"
+                           placeholder="e.g. Computer Science"
+                           list="deptSuggestions" autocomplete="off" />
+                    <datalist id="deptSuggestions">
+                        <option value="Computer Science" />
+                        <option value="Electrical Engineering" />
+                        <option value="Civil Engineering" />
+                        <option value="Medicine" />
+                        <option value="Law" />
+                        <option value="Accounting" />
+                    </datalist>
+                </div>
+                <div id="deptFilterHint" style="display:none;margin-top:5px;font-size:11.5px;color:var(--accent);font-weight:500;">
+                    <i class="bi bi-funnel-fill"></i> Only <strong id="deptFilterName"></strong> students will be imported.
+                </div>
+            </div>
+
+            <div class="drop-zone" id="dropZone"
+                 ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                 ondragleave="this.classList.remove('drag-over')"
+                 ondrop="handleDrop(event)">
+                <i class="bi bi-cloud-upload" style="font-size:32px; color:var(--accent); display:block; margin-bottom:10px;"></i>
+                <div style="font-weight:600; font-size:14px;">Drag & drop your CSV here</div>
+                <div style="font-size:12px; color:var(--text-muted); margin:4px 0 14px;">or click to browse</div>
+                <input type="file" name="csvFile" id="csvFileInput" accept=".csv"
+                       style="display:none;" onchange="onFileSelected(this)" />
+                <button type="button" class="btn-outline-dark" style="font-size:13px; padding:7px 16px;"
+                        onclick="document.getElementById('csvFileInput').click()">
+                    Choose File
+                </button>
+                <div id="selectedFileName" style="margin-top:10px; font-size:13px; color:var(--accent); font-weight:500; display:none;"></div>
+            </div>
+
+            <div class="d-flex gap-2 mt-3 justify-content-end">
+                <button type="button" class="btn-outline-dark" onclick="closeImportModal()">Cancel</button>
+                <button type="submit" class="btn-primary-dark" id="importSubmitBtn" disabled>
+                    <i class="bi bi-upload"></i> Import
+                </button>
+            </div>
+        </form>
+
+        <div class="import-note mt-3">
+            <i class="bi bi-info-circle"></i>
+            Existing students matched by Matric Number will be <strong>updated</strong>, not duplicated.
+            Rows with missing MatricNumber or FullName are skipped.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+    /* Import banner */
+    .import-banner { padding:14px 18px; border-radius:10px; font-size:13px; }
+    .import-banner-ok  { background:rgba(34,197,94,.1);  border:1px solid rgba(34,197,94,.25);  color:#166534; }
+    .import-banner-warn{ background:rgba(234,179,8,.1);  border:1px solid rgba(234,179,8,.3);   color:#713f12; }
+    .import-stat { display:inline-flex; align-items:center; gap:5px; margin-right:14px; font-weight:600; }
+    .import-stat.ok  { color:#16a34a; }
+    .import-stat.upd { color:#2563eb; }
+    .import-stat.err { color:#dc2626; }
+    .import-errors { margin:6px 0 0 24px; padding:0; list-style:disc; font-size:12px; color:#b45309; }
+
+    /* Modal overlay */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .modal-panel { background:#fff; border-radius:14px; padding:28px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.18); }
+    .modal-panel-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:20px; }
+    .modal-panel-title { font-size:17px; font-weight:700; color:var(--text); margin:0; }
+    .modal-panel-sub { font-size:12px; color:var(--text-muted); margin:3px 0 0; }
+    .modal-close-btn { background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:16px; padding:2px; }
+
+    /* Template bar */
+    .import-template-bar { display:flex; align-items:center; gap:12px; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 16px; margin-bottom:18px; }
+
+    /* Drop zone */
+    .drop-zone { border:2px dashed var(--border); border-radius:10px; padding:28px 20px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
+    .drop-zone.drag-over { border-color:var(--accent); background:rgba(99,102,241,.04); }
+
+    /* Note */
+    .import-note { font-size:12px; color:var(--text-muted); background:var(--bg); border-radius:8px; padding:10px 14px; display:flex; gap:8px; align-items:flex-start; }
+    .import-note i { margin-top:1px; color:var(--accent); }
+
+    .btn-outline-dark { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1.5px solid var(--border); color:var(--text); border-radius:8px; padding:8px 16px; font-size:13px; font-weight:500; cursor:pointer; text-decoration:none; transition:border-color .15s, background .15s; }
+    .btn-outline-dark:hover { border-color:var(--accent); color:var(--accent); background:rgba(99,102,241,.04); }
+</style>
+<script>
+    function openImportModal() {
+        document.getElementById('importOverlay').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+    function closeImportModal(e) {
+        if (e && e.target !== document.getElementById('importOverlay')) return;
+        document.getElementById('importOverlay').style.display = 'none';
+        document.body.style.overflow = '';
+        document.getElementById('filterDepartment').value = '';
+        document.getElementById('deptFilterHint').style.display = 'none';
+    }
+
+    document.getElementById('filterDepartment').addEventListener('input', function () {
+        const val = this.value.trim();
+        const hint = document.getElementById('deptFilterHint');
+        const name = document.getElementById('deptFilterName');
+        if (val) {
+            name.textContent = val;
+            hint.style.display = 'block';
+        } else {
+            hint.style.display = 'none';
+        }
+    });
+    function onFileSelected(input) {
+        const name = input.files[0]?.name;
+        if (name) {
+            document.getElementById('selectedFileName').textContent = name;
+            document.getElementById('selectedFileName').style.display = 'block';
+            document.getElementById('importSubmitBtn').disabled = false;
+        }
+    }
+    function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById('dropZone').classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (!file || !file.name.endsWith('.csv')) {
+            alert('Please drop a .csv file.');
+            return;
+        }
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        const input = document.getElementById('csvFileInput');
+        input.files = dt.files;
+        onFileSelected(input);
+    }
+
+    // Auto-open if import just ran (banner visible)
+    @if (Model.LastImport != null)
+    {
+        <text>// import ran — modal stays closed, banner shows result</text>
+    }
+</script>
+}
