@@ -8,19 +8,34 @@
 <!-- Welcome Banner -->
 <div class="welcome-banner">
     <div style="position:relative;z-index:1;">
-        <div class="wb-label">Scholastic Archive</div>
-        <div class="wb-title">Result Notification System</div>
-        <div class="wb-sub">Upload student results and notify parents instantly via Email or WhatsApp.</div>
+        <div class="wb-label">Admin Portal</div>
+        <div class="wb-title">Notification Control Centre</div>
+        <div class="wb-sub">Send approved results to parents via Email or WhatsApp. Only Senate-approved results appear here.</div>
     </div>
     <div class="wb-actions">
         <a asp-page="/AdminStudents" class="btn-wb-outline">
             <i class="bi bi-people"></i> Students
         </a>
-        <a asp-page="/AdminResultsUpload" class="btn-wb-primary">
-            <i class="bi bi-cloud-upload"></i> Upload Results
+        <a asp-page="/AdminResults" class="btn-wb-primary">
+            <i class="bi bi-send"></i> Send Notifications
         </a>
     </div>
 </div>
+
+<!-- Approved results alert -->
+@if (Model.UnsentCount > 0)
+{
+    <div style="background:rgba(139,195,74,.1); border:1.5px solid rgba(139,195,74,.4); border-radius:12px; padding:16px 20px; margin-bottom:24px; display:flex; align-items:center; gap:14px;">
+        <i class="bi bi-patch-check-fill" style="font-size:22px; color:#8BC34A; flex-shrink:0;"></i>
+        <div>
+            <div style="font-size:14px; font-weight:700; color:#33691E;">@Model.UnsentCount Senate-approved result(s) ready to send</div>
+            <div style="font-size:12.5px; color:#558B2F; margin-top:2px;">These results have been approved by the Senate and are waiting for parent notification.</div>
+        </div>
+        <a asp-page="/AdminResults" class="btn-primary-dark" style="margin-left:auto; flex-shrink:0; font-size:12.5px; padding:8px 16px;">
+            <i class="bi bi-send"></i> Send Now
+        </a>
+    </div>
+}
 
 <!-- Stat Cards -->
 <div class="row g-3 mb-4">
@@ -29,15 +44,15 @@
             <div class="stat-icon indigo"><i class="bi bi-people-fill"></i></div>
             <div class="stat-label">Total Students</div>
             <div class="stat-value">@Model.TotalStudents</div>
-            <div class="stat-sub">Registered in the system</div>
+            <div class="stat-sub">Across all departments</div>
         </div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="stat-card">
-            <div class="stat-icon blue"><i class="bi bi-file-earmark-text-fill"></i></div>
-            <div class="stat-label">Total Results</div>
+            <div class="stat-icon" style="background:#f1f8e9; color:#7CB342;"><i class="bi bi-patch-check-fill"></i></div>
+            <div class="stat-label">Senate Approved</div>
             <div class="stat-value">@Model.TotalResults</div>
-            <div class="stat-sub">Across all sessions</div>
+            <div class="stat-sub">Cleared for notification</div>
         </div>
     </div>
     <div class="col-6 col-xl-3">
@@ -51,7 +66,7 @@
     <div class="col-6 col-xl-3">
         <div class="stat-card">
             <div class="stat-icon amber"><i class="bi bi-clock-fill"></i></div>
-            <div class="stat-label">Pending</div>
+            <div class="stat-label">Awaiting Send</div>
             <div class="stat-value">@Model.UnsentCount</div>
             <div class="stat-sub">
                 @if (Model.UnsentCount > 0)
@@ -67,46 +82,62 @@
     </div>
 </div>
 
+<!-- Students by Department -->
+@if (Model.StudentsByDepartment.Any())
+{
+    <div class="sa-card mb-4">
+        <div class="sa-card-header">
+            <div>
+                <div class="sa-card-title">Students by Department</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Breakdown of @Model.TotalStudents student record@(Model.TotalStudents == 1 ? "" : "s") on file</div>
+            </div>
+        </div>
+        <div style="padding:4px 20px 20px;">
+            @foreach (var d in Model.StudentsByDepartment)
+            {
+                int pct = Model.TotalStudents > 0 ? (int)((d.Count * 100.0) / Model.TotalStudents) : 0;
+                <div style="display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid #f3f4f6;">
+                    <div style="min-width:180px; font-size:13px; font-weight:600; color:var(--text-dark);">@d.Department</div>
+                    <div style="flex:1; height:8px; background:#f3f4f6; border-radius:4px; overflow:hidden;">
+                        <div style="height:100%; width:@pct%; background:#6C006D; border-radius:4px;"></div>
+                    </div>
+                    <div style="min-width:90px; text-align:right; font-size:12.5px; color:var(--text-muted);">@d.Count student@(d.Count == 1 ? "" : "s") &middot; @pct%</div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
 <!-- Quick Actions -->
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <a asp-page="/AdminStudents" class="quick-action">
-            <div class="qa-icon" style="background:#eef2ff;color:#6366f1;"><i class="bi bi-person-plus-fill"></i></div>
-            <div>
-                <div class="qa-title">Manage Students</div>
-                <div class="qa-desc">View, import and manage student records</div>
-            </div>
-            <i class="bi bi-chevron-right qa-arrow"></i>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a asp-page="/AdminResultsUpload" class="quick-action">
-            <div class="qa-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-cloud-upload-fill"></i></div>
-            <div>
-                <div class="qa-title">Upload Results</div>
-                <div class="qa-desc">Import semester results via CSV file</div>
-            </div>
-            <i class="bi bi-chevron-right qa-arrow"></i>
-        </a>
-    </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <a asp-page="/AdminResults" class="quick-action">
-            <div class="qa-icon" style="background:#d1fae5;color:#059669;"><i class="bi bi-send-fill"></i></div>
+            <div class="qa-icon" style="background:#f1f8e9; color:#7CB342;"><i class="bi bi-send-fill"></i></div>
             <div>
                 <div class="qa-title">Send Notifications</div>
-                <div class="qa-desc">Email & WhatsApp parents with results</div>
+                <div class="qa-desc">Email & WhatsApp parents with Senate-approved results</div>
+            </div>
+            <i class="bi bi-chevron-right qa-arrow"></i>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a asp-page="/AdminStudents" class="quick-action">
+            <div class="qa-icon" style="background:#f8e8f8; color:#6C006D;"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="qa-title">Students & Parents</div>
+                <div class="qa-desc">View student records and parent contact info</div>
             </div>
             <i class="bi bi-chevron-right qa-arrow"></i>
         </a>
     </div>
 </div>
 
-<!-- Recent Uploads -->
+<!-- Recent Approved Results -->
 <div class="sa-card">
     <div class="sa-card-header">
         <div>
-            <div class="sa-card-title">Recent Uploads</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Latest result batches added to the system</div>
+            <div class="sa-card-title">Senate-Approved Results</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Results cleared by Senate and ready for parent notification</div>
         </div>
         <a asp-page="/AdminResults" class="btn-outline-dark" style="padding:7px 14px;font-size:12.5px;">
             View All
@@ -175,12 +206,9 @@
     else
     {
         <div class="empty-state">
-            <div class="empty-icon"><i class="bi bi-cloud-upload"></i></div>
-            <div class="empty-title">No results uploaded yet</div>
-            <div class="empty-desc">Start by adding students, then upload a CSV file with their semester results.</div>
-            <a asp-page="/AdminResultsUpload" class="btn-primary-dark">
-                <i class="bi bi-cloud-upload"></i> Upload First Results
-            </a>
+            <div class="empty-icon" style="background:#f1f8e9; color:#8BC34A;"><i class="bi bi-patch-check"></i></div>
+            <div class="empty-title">No approved results yet</div>
+            <div class="empty-desc">Approved results from the Senate will appear here ready for you to send to parents.</div>
         </div>
     }
 </div>

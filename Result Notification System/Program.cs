@@ -22,6 +22,10 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AllowAnonymousToPage("/AdminRegister");
     options.Conventions.AllowAnonymousToPage("/AdminSetup");
     options.Conventions.AllowAnonymousToPage("/Index");
+    options.Conventions.AllowAnonymousToPage("/HodLogin");
+    options.Conventions.AllowAnonymousToPage("/HodRegister");
+    options.Conventions.AllowAnonymousToPage("/SenateLogin");
+    options.Conventions.AllowAnonymousToPage("/SenateRegister");
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -29,30 +33,29 @@ builder.Services.AddDbContext<AppDbContext>(options =>
                         ?? "Server=(localdb)\\mssqllocaldb;Database=ScholasticDb;Trusted_Connection=True;MultipleActiveResultSets=true"));
 
 builder.Services.AddScoped<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
+builder.Services.AddScoped<IPasswordHasher<HodUser>, PasswordHasher<HodUser>>();
+builder.Services.AddScoped<IPasswordHasher<SenateUser>, PasswordHasher<SenateUser>>();
 
-builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
-builder.Services.Configure<TwilioSettings>(builder.Configuration.GetSection("TwilioSettings"));
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.Configure<TermiiSettings>(builder.Configuration.GetSection("Termii"));
 
 builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IWhatsAppService, WhatsAppService>();
+builder.Services.AddHttpClient<IWhatsAppService, WhatsAppService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
 var app = builder.Build();
 
-// Apply EF Core migrations on startup so the database schema matches the model.
-// This lets you use SQL Server / SSMS to inspect the database.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     try
     {
-        // Apply any pending migrations. Requires Microsoft.EntityFrameworkCore.Tools when creating migrations.
         db.Database.Migrate();
     }
     catch (Exception ex)
     {
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-        logger.LogWarning(ex, "An error occurred while migrating or initializing the database. If you prefer manual control, run migrations or create the database yourself.");
+        logger.LogWarning(ex, "An error occurred while migrating or initializing the database.");
     }
 }
 

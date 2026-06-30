@@ -1,0 +1,171 @@
+@page
+@model Result_Notification_System.Pages.HodResultsModel
+@{
+    ViewData["Title"] = "Submitted Results";
+    Layout = "_HodLayout";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Submitted Results</h1>
+        <p class="page-subtitle">Track the status of all results you have submitted to the Senate</p>
+    </div>
+    <a asp-page="/HodResultUpload" class="btn-primary-dark">
+        <i class="bi bi-cloud-upload"></i> Upload New Results
+    </a>
+</div>
+
+<!-- Status Filter Tabs -->
+<div style="display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap;">
+    @foreach (var tab in new[] { ("all", "All", ""), ("pending", "Pending Review", "bi-hourglass-split"), ("approved", "Approved", "bi-patch-check-fill"), ("rejected", "Rejected", "bi-x-circle-fill") })
+    {
+        var isActive = (Model.CurrentFilter ?? "all") == tab.Item1;
+        <a asp-page="/HodResults" asp-route-filter="@tab.Item1"
+           style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:20px; font-size:13px; font-weight:600; text-decoration:none;
+                  background:@(isActive ? "var(--accent)" : "var(--card-bg)");
+                  color:@(isActive ? "#fff" : "var(--text-mid)");
+                  border:1.5px solid @(isActive ? "var(--accent)" : "var(--border)");
+                  transition:all .15s;">
+            @if (!string.IsNullOrEmpty(tab.Item3)) { <i class="bi @tab.Item3"></i> }
+            @tab.Item2
+        </a>
+    }
+</div>
+
+<!-- Results Table -->
+<div class="sa-table-wrapper">
+    @if (Model.Results != null && Model.Results.Any())
+    {
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Session / Semester</th>
+                    <th>Level</th>
+                    <th>Courses</th>
+                    <th>Status</th>
+                    <th>Senate Votes</th>
+                    <th>Uploaded</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var colors = new[] { "", "blue", "green", "purple", "rose", "sky", "amber" };
+                    int i = 0;
+                }
+                @foreach (var r in Model.Results)
+                {
+                    var col = colors[i % colors.Length];
+                    var av = string.Join("", r.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0].ToString().ToUpper()));
+                    i++;
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="table-avatar @col">@av</div>
+                                <div>
+                                    <div class="table-name">@r.StudentName</div>
+                                    <div class="table-sub">@r.MatricNumber</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:13px;">
+                            @r.Session
+                            <div style="font-size:11px; color:var(--text-muted);">@r.Semester</div>
+                        </td>
+                        <td>
+                            <span style="background:#f3f4f6; color:var(--text-mid); padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">
+                                Lvl @r.Level
+                            </span>
+                        </td>
+                        <td>
+                            <span style="background:#f3f4f6; color:var(--text-mid); padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">
+                                @r.CourseCount course@(r.CourseCount == 1 ? "" : "s")
+                            </span>
+                        </td>
+                        <td>
+                            @switch (r.Status)
+                            {
+                                case "Approved":
+                                    <span style="background:#f1f8e9; color:#558B2F; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                                        <i class="bi bi-patch-check-fill"></i> Approved
+                                    </span>
+                                    break;
+                                case "Rejected":
+                                    <span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                                        <i class="bi bi-x-circle-fill"></i> Rejected
+                                    </span>
+                                    break;
+                                default:
+                                    <span style="background:#fef3c7; color:#92400e; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                                        <i class="bi bi-hourglass-split"></i> Pending
+                                    </span>
+                                    break;
+                            }
+                        </td>
+                        <td>
+                            <!-- Vote progress bar -->
+                            @{
+                                int approved = r.ApprovalsCount;
+                                int total    = r.TotalVotes;
+                                int quorum   = r.QuorumRequired;
+                                int pct      = quorum > 0 ? Math.Min(100, (int)((approved * 100.0) / quorum)) : 0;
+                            }
+                            <div style="min-width:100px;">
+                                <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">
+                                    @approved/@quorum votes
+                                </div>
+                                <div style="height:6px; background:#f3f4f6; border-radius:3px; overflow:hidden;">
+                                    <div style="height:100%; width:@pct%; background:@(r.Status == "Approved" ? "#8BC34A" : r.Status == "Rejected" ? "#ef4444" : "#6C006D"); border-radius:3px; transition:width .4s;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="color:var(--text-muted); font-size:12px;">@r.UploadedAt.ToString("MMM dd, yyyy")</td>
+                        <td>
+                            @if (r.Status == "Rejected")
+                            {
+                                <a asp-page="/HodResultUpload" asp-route-resubmit="@r.Id"
+                                   class="btn-icon-action" title="Re-upload corrected result" style="border-color:#ef4444; color:#ef4444;">
+                                    <i class="bi bi-arrow-repeat"></i>
+                                </a>
+                            }
+                        </td>
+                    </tr>
+
+                    <!-- Senate rejection comment row -->
+                    @if (r.Status == "Rejected" && !string.IsNullOrEmpty(r.SenateComment))
+                    {
+                        <tr style="background:#fef2f2;">
+                            <td colspan="8" style="padding:10px 20px;">
+                                <div style="display:flex; align-items:flex-start; gap:10px; font-size:13px; color:#b91c1c;">
+                                    <i class="bi bi-chat-text-fill" style="flex-shrink:0; margin-top:1px;"></i>
+                                    <div><strong>Senate comment:</strong> @r.SenateComment</div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-file-text"></i></div>
+            <div class="empty-title">No results found</div>
+            <div class="empty-desc">
+                @if ((Model.CurrentFilter ?? "all") == "all")
+                {
+                    <span>You haven't submitted any results yet. Upload results and submit them to Senate.</span>
+                }
+                else
+                {
+                    <span>No @Model.CurrentFilter results found.</span>
+                }
+            </div>
+            <a asp-page="/HodResultUpload" class="btn-primary-dark">
+                <i class="bi bi-cloud-upload"></i> Upload Results
+            </a>
+        </div>
+    }
+</div>

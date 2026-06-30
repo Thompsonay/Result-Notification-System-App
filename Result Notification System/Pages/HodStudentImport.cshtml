@@ -1,0 +1,197 @@
+@page
+@model Result_Notification_System.Pages.HodStudentImportModel
+@{
+    ViewData["Title"] = "Import Students";
+    Layout = "_HodLayout";
+}
+
+<div class="breadcrumb-trail mb-3" style="font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+    <a asp-page="/HodDashboard" style="color:var(--text-muted); text-decoration:none;">Dashboard</a>
+    <i class="bi bi-chevron-right" style="font-size:11px;"></i>
+    <span style="color:var(--text-dark); font-weight:500;">Import Students</span>
+</div>
+
+<h1 class="page-title mb-1">Import Students via CSV</h1>
+<p style="font-size:13px; color:var(--text-muted); margin-bottom:28px;">
+    Upload your department student list as a CSV file. Download the template, fill it in, and upload — all students will be registered automatically.
+</p>
+
+<!-- Upload Result Banner -->
+@if (Model.LastImport != null)
+{
+    var imp = Model.LastImport;
+    bool hasErr = imp.Errors > 0;
+    <div style="padding:14px 18px; border-radius:10px; font-size:13px; margin-bottom:24px;
+                background:@(hasErr && imp.Saved == 0 ? "rgba(234,179,8,.1)" : "rgba(139,195,74,.12)");
+                border:1px solid @(hasErr && imp.Saved == 0 ? "rgba(234,179,8,.3)" : "rgba(139,195,74,.3)");
+                color:@(hasErr && imp.Saved == 0 ? "#713f12" : "#33691E");">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <i class="bi @(hasErr && imp.Saved == 0 ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill")" style="font-size:18px;"></i>
+            <div>
+                <strong>Import complete</strong> &mdash;
+                <span style="font-weight:600;">@imp.Saved student(s) imported</span>
+                @if (imp.Skipped > 0) { <span>, @imp.Skipped skipped (already exist)</span> }
+                @if (hasErr) { <span>, @imp.Errors error(s)</span> }
+            </div>
+        </div>
+        @if (imp.ErrorMessages != null && imp.ErrorMessages.Any())
+        {
+            <ul style="margin:8px 0 0 24px; padding:0; list-style:disc; font-size:12px;">
+                @foreach (var msg in imp.ErrorMessages) { <li>@msg</li> }
+            </ul>
+        }
+    </div>
+}
+
+<div class="row g-4">
+
+    <!-- Upload Form -->
+    <div class="col-xl-8">
+        <form method="post" enctype="multipart/form-data" id="importForm">
+            @Html.AntiForgeryToken()
+
+            <div class="sa-card">
+                <div class="sa-card-header">
+                    <div class="sa-card-title">Upload Student CSV File</div>
+                </div>
+                <div class="sa-card-body">
+
+                    <!-- Session info -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Academic Session</label>
+                            <input name="Session" value="@Model.Session" class="form-control" placeholder="e.g. 2024/2025" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Level</label>
+                            <select name="Level" class="form-select" required>
+                                <option value="">Select Level</option>
+                                <option value="100" selected="@(Model.Level == "100")">100 Level</option>
+                                <option value="200" selected="@(Model.Level == "200")">200 Level</option>
+                                <option value="300" selected="@(Model.Level == "300")">300 Level</option>
+                                <option value="400" selected="@(Model.Level == "400")">400 Level</option>
+                                <option value="500" selected="@(Model.Level == "500")">500 Level</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Drop zone -->
+                    <div class="upload-drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+                        <div class="upload-icon" style="background:#f1f8e9; color:#8BC34A;">
+                            <i class="bi bi-filetype-csv"></i>
+                        </div>
+                        <div class="upload-title">Drop your CSV file here</div>
+                        <div class="upload-desc">.csv files only &mdash; or click to browse</div>
+                        <div id="fileNameDisplay" style="font-size:13px; color:#8BC34A; margin-top:10px; font-weight:600; display:none;"></div>
+                    </div>
+                    <input type="file" id="csvFile" name="csvFile" accept=".csv"
+                           class="d-none" onchange="handleFile(this)" />
+
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <a href="?handler=Template" class="btn-outline-dark">
+                            <i class="bi bi-download"></i> Download Template
+                        </a>
+                        <div class="d-flex gap-2">
+                            <a asp-page="/HodStudents" class="btn-outline-dark">Cancel</a>
+                            <button type="submit" class="btn-primary-dark" id="submitBtn" disabled>
+                                <i class="bi bi-upload"></i>
+                                <span id="submitBtnText">Import Students</span>
+                                <span class="spinner-border spinner-border-sm d-none" id="submitSpinner"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Side Panel -->
+    <div class="col-xl-4">
+
+        <!-- Template columns -->
+        <div class="sa-card mb-4">
+            <div class="sa-card-header" style="background:#6C006D; border:none;">
+                <div>
+                    <div style="font-size:10px; font-weight:700; letter-spacing:1px; color:rgba(255,255,255,.6);">CSV TEMPLATE</div>
+                    <div style="font-size:13px; font-weight:600; color:#fff; margin-top:2px;">Required Columns</div>
+                </div>
+                <i class="bi bi-filetype-csv" style="color:rgba(255,255,255,.6); font-size:18px;"></i>
+            </div>
+            <div class="sa-card-body" style="padding:16px 20px;">
+                <table style="width:100%; font-size:13px; border-collapse:collapse;">
+                    <tr style="font-weight:700; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid var(--border);">
+                        <td style="padding:4px 0;">Column</td>
+                        <td>Example</td>
+                    </tr>
+                    @foreach (var col in new[] {
+                        ("MatricNumber", "CSC/2021/001"),
+                        ("FullName", "John Doe"),
+                        ("Level", "300"),
+                        ("ParentName", "Mr. Doe"),
+                        ("ParentEmail", "mr.doe@gmail.com"),
+                        ("ParentWhatsApp", "+2348012345678")
+                    })
+                    {
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <td style="padding:7px 0; font-weight:600; color:var(--text-dark);">@col.Item1</td>
+                            <td style="font-size:12px; color:var(--text-muted);">@col.Item2</td>
+                        </tr>
+                    }
+                </table>
+                <div style="font-size:11.5px; color:var(--text-muted); margin-top:10px; line-height:1.5;">
+                    Department is auto-filled from your HOD profile. Do not add a Department column.
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="sa-card">
+            <div class="sa-card-header">
+                <div class="sa-card-title">Current Students</div>
+            </div>
+            <div class="sa-card-body" style="padding:16px 20px;">
+                <div style="font-size:32px; font-weight:800; color:var(--text-dark); font-family:'Plus Jakarta Sans',sans-serif;">
+                    @Model.CurrentStudentCount
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Students registered in your department</div>
+                <a asp-page="/HodStudents" class="btn-outline-dark" style="margin-top:14px; font-size:12.5px; padding:7px 14px;">
+                    <i class="bi bi-people"></i> View All Students
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function handleFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        document.getElementById('fileNameDisplay').textContent = '📎 ' + file.name;
+        document.getElementById('fileNameDisplay').style.display = 'block';
+        document.getElementById('submitBtn').disabled = false;
+    }
+
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+        e.preventDefault(); dz.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (!file || !file.name.endsWith('.csv')) {
+            alert('Please drop a CSV file (.csv).');
+            return;
+        }
+        const dt = new DataTransfer(); dt.items.add(file);
+        const input = document.getElementById('csvFile');
+        input.files = dt.files;
+        handleFile(input);
+    });
+
+    document.getElementById('importForm').addEventListener('submit', function () {
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitSpinner').classList.remove('d-none');
+        document.getElementById('submitBtnText').textContent = 'Importing...';
+    });
+</script>
+}

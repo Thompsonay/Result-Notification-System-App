@@ -30,6 +30,9 @@ namespace Result_Notification_System.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AdminUnit")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -41,6 +44,9 @@ namespace Result_Notification_System.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("StaffId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -48,6 +54,53 @@ namespace Result_Notification_System.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("AdminUsers");
+                });
+
+            modelBuilder.Entity("Result_Notification_System.HodUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Faculty")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HodPosition")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StaffId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HodUsers");
                 });
 
             modelBuilder.Entity("Result_Notification_System.NotificationLog", b =>
@@ -90,6 +143,19 @@ namespace Result_Notification_System.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("CGPA")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("GPA")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("HodUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("NotificationSent")
                         .HasColumnType("bit");
 
@@ -97,7 +163,14 @@ namespace Result_Notification_System.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SenateComment")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Session")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -108,6 +181,8 @@ namespace Result_Notification_System.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HodUserId");
 
                     b.HasIndex("StudentId");
 
@@ -150,6 +225,82 @@ namespace Result_Notification_System.Migrations
                     b.ToTable("ResultCourses");
                 });
 
+            modelBuilder.Entity("Result_Notification_System.SenateUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Faculty")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SenateRole")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StaffId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SenateUsers");
+                });
+
+            modelBuilder.Entity("Result_Notification_System.SenateVote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ResultId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SenateUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Vote")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("VotedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResultId");
+
+                    b.HasIndex("SenateUserId");
+
+                    b.ToTable("SenateVotes");
+                });
+
             modelBuilder.Entity("Result_Notification_System.Student", b =>
                 {
                     b.Property<int>("Id")
@@ -158,6 +309,10 @@ namespace Result_Notification_System.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("College")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Department")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -165,6 +320,9 @@ namespace Result_Notification_System.Migrations
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("HodUserId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Level")
                         .IsRequired()
@@ -186,11 +344,9 @@ namespace Result_Notification_System.Migrations
                     b.Property<string>("ParentWhatsApp")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Programme")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.HasKey("Id");
+
+                    b.HasIndex("HodUserId");
 
                     b.ToTable("Students");
                 });
@@ -208,11 +364,17 @@ namespace Result_Notification_System.Migrations
 
             modelBuilder.Entity("Result_Notification_System.Result", b =>
                 {
-                    b.HasOne("Result_Notification_System.Student", "Student")
+                    b.HasOne("Result_Notification_System.HodUser", "HodUser")
                         .WithMany()
+                        .HasForeignKey("HodUserId");
+
+                    b.HasOne("Result_Notification_System.Student", "Student")
+                        .WithMany("Results")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("HodUser");
 
                     b.Navigation("Student");
                 });
@@ -228,9 +390,44 @@ namespace Result_Notification_System.Migrations
                     b.Navigation("Result");
                 });
 
+            modelBuilder.Entity("Result_Notification_System.SenateVote", b =>
+                {
+                    b.HasOne("Result_Notification_System.Result", "Result")
+                        .WithMany("SenateVotes")
+                        .HasForeignKey("ResultId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Result_Notification_System.SenateUser", "SenateUser")
+                        .WithMany()
+                        .HasForeignKey("SenateUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Result");
+
+                    b.Navigation("SenateUser");
+                });
+
+            modelBuilder.Entity("Result_Notification_System.Student", b =>
+                {
+                    b.HasOne("Result_Notification_System.HodUser", "HodUser")
+                        .WithMany()
+                        .HasForeignKey("HodUserId");
+
+                    b.Navigation("HodUser");
+                });
+
             modelBuilder.Entity("Result_Notification_System.Result", b =>
                 {
                     b.Navigation("Courses");
+
+                    b.Navigation("SenateVotes");
+                });
+
+            modelBuilder.Entity("Result_Notification_System.Student", b =>
+                {
+                    b.Navigation("Results");
                 });
 #pragma warning restore 612, 618
         }

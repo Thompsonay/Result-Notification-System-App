@@ -22,14 +22,21 @@ namespace Result_Notification_System.Pages
         public string? Level { get; set; }
 
         public ImportResult? LastImport { get; set; }
+        public string? SaveMessage { get; set; }
+        public bool SaveSuccess { get; set; }
 
         public class StudentDto
         {
             public int Id { get; set; }
             public string FullName { get; set; } = string.Empty;
             public string MatricNumber { get; set; } = string.Empty;
+            public string College { get; set; } = string.Empty;
             public string Department { get; set; } = string.Empty;
             public string Level { get; set; } = string.Empty;
+            public string? ParentName { get; set; }
+            public string? ParentEmail { get; set; }
+            public string? ParentWhatsApp { get; set; }
+            public string? ParentChannel { get; set; }
             public bool HasParent { get; set; }
         }
 
@@ -41,12 +48,17 @@ namespace Result_Notification_System.Pages
             public List<string> ErrorMessages { get; set; } = new();
         }
 
-        public async Task OnGetAsync(string? search, string? department, string? level, int page = 1)
+        public async Task OnGetAsync(string? search, string? department, string? level, int pageNum = 1)
+        {
+            await LoadStudentsAsync(search, department, level, pageNum);
+        }
+
+        private async Task LoadStudentsAsync(string? search, string? department, string? level, int pageNum)
         {
             Search = search;
             Department = department;
             Level = level;
-            PageNum = page;
+            PageNum = pageNum;
 
             var query = _db.Students.AsQueryable();
 
@@ -72,10 +84,108 @@ namespace Result_Notification_System.Pages
                 Id = s.Id,
                 FullName = s.FullName,
                 MatricNumber = s.MatricNumber,
+                College = s.College,
                 Department = s.Department,
                 Level = s.Level,
+                ParentName = s.ParentName,
+                ParentEmail = s.ParentEmail,
+                ParentWhatsApp = s.ParentWhatsApp,
+                ParentChannel = s.ParentChannel,
                 HasParent = !string.IsNullOrWhiteSpace(s.ParentEmail) || !string.IsNullOrWhiteSpace(s.ParentWhatsApp)
             }).ToList();
+        }
+
+        public async Task<IActionResult> OnPostCreateAsync(
+            string fullName, string matricNumber, string college, string department, string level,
+            string? parentName, string? parentEmail, string? parentWhatsApp, string? parentChannel,
+            string? search, string? returnDepartment, string? returnLevel, int returnPage = 1)
+        {
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(matricNumber) ||
+                string.IsNullOrWhiteSpace(department) || string.IsNullOrWhiteSpace(level))
+            {
+                SaveMessage = "Full name, matric number, department and level are required.";
+                SaveSuccess = false;
+                await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+                return Page();
+            }
+
+            var dup = await _db.Students.AnyAsync(s => s.MatricNumber == matricNumber.Trim());
+            if (dup)
+            {
+                SaveMessage = $"A student with matric number {matricNumber} already exists.";
+                SaveSuccess = false;
+                await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+                return Page();
+            }
+
+            _db.Students.Add(new Student
+            {
+                FullName = fullName.Trim(),
+                MatricNumber = matricNumber.Trim(),
+                College = college?.Trim() ?? string.Empty,
+                Department = department.Trim(),
+                Level = level.Trim(),
+                ParentName = string.IsNullOrWhiteSpace(parentName) ? null : parentName.Trim(),
+                ParentEmail = string.IsNullOrWhiteSpace(parentEmail) ? null : parentEmail.Trim(),
+                ParentWhatsApp = string.IsNullOrWhiteSpace(parentWhatsApp) ? null : parentWhatsApp.Trim(),
+                ParentChannel = string.IsNullOrWhiteSpace(parentChannel) ? null : parentChannel.Trim()
+            });
+            await _db.SaveChangesAsync();
+
+            SaveMessage = $"{fullName.Trim()} added successfully.";
+            SaveSuccess = true;
+            await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostEditAsync(
+            int studentId, string fullName, string matricNumber, string college, string department, string level,
+            string? parentName, string? parentEmail, string? parentWhatsApp, string? parentChannel,
+            string? search, string? returnDepartment, string? returnLevel, int returnPage = 1)
+        {
+            var student = await _db.Students.FindAsync(studentId);
+            if (student == null)
+            {
+                SaveMessage = "Student not found.";
+                SaveSuccess = false;
+                await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+                return Page();
+            }
+
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(matricNumber) ||
+                string.IsNullOrWhiteSpace(department) || string.IsNullOrWhiteSpace(level))
+            {
+                SaveMessage = "Full name, matric number, department and level are required.";
+                SaveSuccess = false;
+                await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+                return Page();
+            }
+
+            var dup = await _db.Students.AnyAsync(s => s.MatricNumber == matricNumber.Trim() && s.Id != studentId);
+            if (dup)
+            {
+                SaveMessage = $"Matric number {matricNumber} already belongs to another student.";
+                SaveSuccess = false;
+                await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+                return Page();
+            }
+
+            student.FullName = fullName.Trim();
+            student.MatricNumber = matricNumber.Trim();
+            student.College = college?.Trim() ?? string.Empty;
+            student.Department = department.Trim();
+            student.Level = level.Trim();
+            student.ParentName = string.IsNullOrWhiteSpace(parentName) ? null : parentName.Trim();
+            student.ParentEmail = string.IsNullOrWhiteSpace(parentEmail) ? null : parentEmail.Trim();
+            student.ParentWhatsApp = string.IsNullOrWhiteSpace(parentWhatsApp) ? null : parentWhatsApp.Trim();
+            student.ParentChannel = string.IsNullOrWhiteSpace(parentChannel) ? null : parentChannel.Trim();
+
+            await _db.SaveChangesAsync();
+
+            SaveMessage = $"{student.FullName} updated successfully.";
+            SaveSuccess = true;
+            await LoadStudentsAsync(search, returnDepartment, returnLevel, returnPage);
+            return Page();
         }
 
         public async Task<IActionResult> OnPostImportAsync(IFormFile csvFile, string? filterDepartment)

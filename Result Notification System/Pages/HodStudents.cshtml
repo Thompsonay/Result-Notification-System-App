@@ -1,0 +1,301 @@
+@page
+@model Result_Notification_System.Pages.HodStudentsModel
+@{
+    ViewData["Title"] = "My Students";
+    Layout = "_HodLayout";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Students</h1>
+        <p class="page-subtitle">All students registered in your department (@(Model.DepartmentName ?? "Department"))</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-page="/HodStudentImport" class="btn-outline-dark">
+            <i class="bi bi-filetype-csv"></i> Import via CSV
+        </a>
+    </div>
+</div>
+
+<!-- Search / Filter Bar -->
+<div class="sa-card mb-3" style="padding:16px 20px;">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div style="position:relative;">
+                <i class="bi bi-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:14px;"></i>
+                <input type="text" id="searchInput" class="form-control" style="padding-left:36px;"
+                       placeholder="Search by name or matric number..." oninput="filterTable()" />
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select id="levelFilter" class="form-select" onchange="filterTable()">
+                <option value="">All Levels</option>
+                <option value="100">100 Level</option>
+                <option value="200">200 Level</option>
+                <option value="300">300 Level</option>
+                <option value="400">400 Level</option>
+                <option value="500">500 Level</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <div style="font-size:13px; color:var(--text-muted);">
+                Total: <strong style="color:var(--text-dark);" id="visibleCount">@(Model.Students?.Count ?? 0)</strong> student(s)
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Students Table -->
+<div class="sa-table-wrapper">
+    @if (Model.Students != null && Model.Students.Any())
+    {
+        <table class="sa-table" id="studentsTable">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Matric No.</th>
+                    <th>Level</th>
+                    <th>Parent Contact</th>
+                    <th>Channel</th>
+                    <th>Results</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var colors = new[] { "", "blue", "green", "purple", "rose", "sky", "amber" };
+                    int i = 0;
+                }
+                @foreach (var s in Model.Students)
+                {
+                    var col = colors[i % colors.Length];
+                    var av = string.Join("", s.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0].ToString().ToUpper()));
+                    i++;
+                    <tr data-name="@s.FullName.ToLower()" data-matric="@s.MatricNumber.ToLower()" data-level="@s.Level">
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="table-avatar @col">@av</div>
+                                <div>
+                                    <div class="table-name">@s.FullName</div>
+                                    <div class="table-sub">@s.College &mdash; @s.Department</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-weight:600; font-size:13px; font-family:monospace; letter-spacing:.5px;">@s.MatricNumber</td>
+                        <td>
+                            <span style="background:#f3f4f6; color:var(--text-mid); padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">
+                                Level @s.Level
+                            </span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(s.ParentEmail))
+                            {
+                                <div style="font-size:12.5px;">@s.ParentEmail</div>
+                            }
+                            @if (!string.IsNullOrEmpty(s.ParentWhatsApp))
+                            {
+                                <div style="font-size:12px; color:var(--text-muted);">@s.ParentWhatsApp</div>
+                            }
+                            @if (string.IsNullOrEmpty(s.ParentEmail) && string.IsNullOrEmpty(s.ParentWhatsApp))
+                            {
+                                <span class="badge-not-linked">No contact</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(s.ParentChannel))
+                            {
+                                <span class="badge-linked">
+                                    <i class="bi bi-@(s.ParentChannel == "whatsapp" ? "whatsapp" : "envelope")"></i>
+                                    @s.ParentChannel
+                                </span>
+                            }
+                            else
+                            {
+                                <span style="font-size:12px; color:var(--text-light);">—</span>
+                            }
+                        </td>
+                        <td>
+                            <span style="font-size:12.5px; color:var(--text-muted);">@s.ResultCount result(s)</span>
+                        </td>
+                        <td>
+                            <button type="button" class="btn-edit-row"
+                                    onclick="openEdit(@s.Id,`@Html.Raw(s.FullName.Replace("`","\\`"))`,`@s.MatricNumber`,`@s.Level`,`@Html.Raw((s.ParentName??string.Empty).Replace("`","\\`"))`,`@Html.Raw((s.ParentEmail??string.Empty).Replace("`","\\`"))`,`@Html.Raw((s.ParentWhatsApp??string.Empty).Replace("`","\\`"))`)">
+                                <i class="bi bi-pencil-square"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-people"></i></div>
+            <div class="empty-title">No students registered yet</div>
+            <div class="empty-desc">Import your department students using a CSV file. Download the template to get started.</div>
+            <a asp-page="/HodStudentImport" class="btn-primary-dark">
+                <i class="bi bi-filetype-csv"></i> Import Students
+            </a>
+        </div>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(Model.SaveMessage))
+{
+    bool ok = Model.SaveSuccess;
+    <div style="position:fixed;top:20px;right:24px;z-index:9999;padding:13px 20px;border-radius:10px;font-size:13px;font-weight:600;
+                display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);
+                background:@(ok?"#f1f8e9":"#fef2f2");border:1px solid @(ok?"rgba(139,195,74,.4)":"#fecaca");
+                color:@(ok?"#33691E":"#b91c1c");" id="saveToast">
+        <i class="bi bi-@(ok ? "check-circle-fill" : "exclamation-circle-fill")"></i>
+        @Model.SaveMessage
+    </div>
+}
+
+<!-- Edit Student Modal -->
+<div id="editModal" style="display:none;position:fixed;inset:0;z-index:1050;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:480px;margin:20px;box-shadow:0 24px 64px rgba(0,0,0,.3);overflow:hidden;">
+        <div style="background:#6C006D;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.6);">EDIT STUDENT</div>
+                <div style="font-size:15px;font-weight:700;color:#fff;margin-top:2px;" id="modalStudentName">—</div>
+            </div>
+            <button type="button" onclick="closeEdit()" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:16px;">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <form method="post" asp-page-handler="Edit" style="padding:24px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="studentId" id="editStudentId" />
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Full Name <span style="color:#ef4444;">*</span></label>
+                <input id="editFullName" name="fullName" type="text" required
+                       style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;font-family:inherit;"
+                       onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Matric Number <span style="color:#ef4444;">*</span></label>
+                    <input id="editMatric" name="matricNumber" type="text" required
+                           style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;font-family:monospace;outline:none;"
+                           onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Level</label>
+                    <select id="editLevel" name="level"
+                            style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;appearance:none;background:#fff;font-family:inherit;"
+                            onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'">
+                        <option value="">—</option>
+                        <option value="100">100 Level</option>
+                        <option value="200">200 Level</option>
+                        <option value="300">300 Level</option>
+                        <option value="400">400 Level</option>
+                        <option value="500">500 Level</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Parent Name</label>
+                <input id="editParentName" name="parentName" type="text"
+                       style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;font-family:inherit;"
+                       onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Parent Email</label>
+                    <input id="editParentEmail" name="parentEmail" type="email"
+                           style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;outline:none;font-family:inherit;"
+                           onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Parent WhatsApp</label>
+                    <input id="editParentWA" name="parentWhatsApp" type="tel"
+                           style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;outline:none;font-family:inherit;"
+                           onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+                </div>
+            </div>
+
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button type="button" onclick="closeEdit()"
+                        style="padding:10px 20px;border:1.5px solid #e5e7eb;border-radius:9px;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#374151;">
+                    Cancel
+                </button>
+                <button type="submit"
+                        style="padding:10px 22px;background:#6C006D;color:#fff;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">
+                    <i class="bi bi-check2"></i> Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .btn-edit-row {
+        background: none; border: 1.5px solid #e5e7eb; border-radius: 7px;
+        padding: 5px 10px; font-size: 12px; font-weight: 600; color: #6C006D;
+        cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
+    }
+    .btn-edit-row:hover { background: #f8e8f8; border-color: #6C006D; }
+</style>
+
+@section Scripts {
+<script>
+    function filterTable() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const level  = document.getElementById('levelFilter').value;
+        const rows   = document.querySelectorAll('#studentsTable tbody tr');
+        let visible  = 0;
+
+        rows.forEach(row => {
+            const name   = row.dataset.name || '';
+            const matric = row.dataset.matric || '';
+            const lvl    = row.dataset.level || '';
+
+            const matchSearch = !search || name.includes(search) || matric.includes(search);
+            const matchLevel  = !level  || lvl === level;
+
+            if (matchSearch && matchLevel) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        document.getElementById('visibleCount').textContent = visible;
+    }
+
+    function openEdit(id, name, matric, level, parentName, parentEmail, parentWA) {
+        document.getElementById('editStudentId').value  = id;
+        document.getElementById('editFullName').value   = name;
+        document.getElementById('editMatric').value     = matric;
+        document.getElementById('editLevel').value      = level;
+        document.getElementById('editParentName').value  = parentName;
+        document.getElementById('editParentEmail').value = parentEmail;
+        document.getElementById('editParentWA').value    = parentWA;
+        document.getElementById('modalStudentName').textContent = name;
+        const modal = document.getElementById('editModal');
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('editFullName').focus(), 50);
+    }
+
+    function closeEdit() {
+        document.getElementById('editModal').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    document.getElementById('editModal').addEventListener('click', function(e) {
+        if (e.target === this) closeEdit();
+    });
+
+    // Auto-dismiss toast after 4 s
+    const toast = document.getElementById('saveToast');
+    if (toast) setTimeout(() => toast.style.display = 'none', 4000);
+</script>
+}

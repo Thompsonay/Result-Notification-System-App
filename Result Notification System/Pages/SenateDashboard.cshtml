@@ -1,0 +1,177 @@
+@page
+@model Result_Notification_System.Pages.SenateDashboardModel
+@{
+    ViewData["Title"] = "Senate Dashboard";
+    Layout = "_SenateLayout";
+}
+
+<!-- Welcome Banner -->
+<div class="welcome-banner" style="background:linear-gradient(135deg, #2a5a0a 0%, #558B2F 55%, #8BC34A 100%);">
+    <div style="position:relative;z-index:1;">
+        <div class="wb-label">Senate Portal</div>
+        <div class="wb-title">Result Review Board</div>
+        <div class="wb-sub">Review HOD-submitted results and cast your approval vote.</div>
+    </div>
+    <div class="wb-actions">
+        <a asp-page="/SenateHistory" class="btn-wb-outline">
+            <i class="bi bi-clock-history"></i> Vote History
+        </a>
+        <a asp-page="/SenateReview" class="btn-wb-primary" style="color:#33691E;">
+            <i class="bi bi-clipboard2-check"></i> Review Now
+        </a>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon indigo"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-label">Pending Review</div>
+            <div class="stat-value">@Model.PendingCount</div>
+            <div class="stat-sub">
+                @if (Model.PendingCount > 0)
+                {
+                    <a asp-page="/SenateReview" style="color:#6C006D; font-weight:600;">Review now →</a>
+                }
+                else
+                {
+                    <span>Queue is clear</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#f1f8e9; color:#8BC34A;"><i class="bi bi-hand-thumbs-up-fill"></i></div>
+            <div class="stat-label">I Approved</div>
+            <div class="stat-value">@Model.MyApprovedCount</div>
+            <div class="stat-sub">Your approvals this session</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon rose"><i class="bi bi-hand-thumbs-down-fill"></i></div>
+            <div class="stat-label">I Rejected</div>
+            <div class="stat-value">@Model.MyRejectedCount</div>
+            <div class="stat-sub">Your rejections this session</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#f1f8e9; color:#8BC34A;"><i class="bi bi-check2-all"></i></div>
+            <div class="stat-label">Total Resolved</div>
+            <div class="stat-value">@Model.TotalResolvedCount</div>
+            <div class="stat-sub">Results fully processed</div>
+        </div>
+    </div>
+</div>
+
+<!-- Pending Results Queue -->
+@if (Model.PendingCount > 0)
+{
+    <div class="sa-card mb-4" style="border:1.5px solid rgba(139,195,74,.3);">
+        <div class="sa-card-header" style="background:rgba(139,195,74,.08);">
+            <div>
+                <div class="sa-card-title" style="color:#33691E;">
+                    <i class="bi bi-bell-fill" style="color:#8BC34A; margin-right:6px;"></i>
+                    @Model.PendingCount result(s) need your vote
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">These results are waiting for Senate approval</div>
+            </div>
+            <a asp-page="/SenateReview" class="btn-primary-dark" style="background:#8BC34A; border:none; font-size:12.5px; padding:8px 16px;">
+                <i class="bi bi-clipboard2-check"></i> Go to Review
+            </a>
+        </div>
+
+        @if (Model.PendingResults != null && Model.PendingResults.Any())
+        {
+            <table class="sa-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Department / HOD</th>
+                        <th>Session</th>
+                        <th>Courses</th>
+                        <th>Senate Votes</th>
+                        <th>My Vote</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        var colors = new[] { "", "blue", "green", "purple", "rose", "sky" };
+                        int i = 0;
+                    }
+                    @foreach (var r in Model.PendingResults)
+                    {
+                        var col = colors[i % colors.Length];
+                        var av = string.Join("", r.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0].ToString().ToUpper()));
+                        i++;
+                        int pct = r.QuorumRequired > 0 ? Math.Min(100, (int)((r.ApprovalsCount * 100.0) / r.QuorumRequired)) : 0;
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="table-avatar @col">@av</div>
+                                    <div>
+                                        <div class="table-name">@r.StudentName</div>
+                                        <div class="table-sub">@r.MatricNumber</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="font-size:13px;">
+                                @r.Department
+                                <div style="font-size:11px; color:var(--text-muted);">@r.HodName</div>
+                            </td>
+                            <td style="font-size:13px;">
+                                @r.Session
+                                <div style="font-size:11px; color:var(--text-muted);">@r.Semester</div>
+                            </td>
+                            <td>
+                                <span style="background:#f3f4f6; color:var(--text-mid); padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">
+                                    @r.CourseCount course@(r.CourseCount == 1 ? "" : "s")
+                                </span>
+                            </td>
+                            <td style="min-width:100px;">
+                                <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">@r.ApprovalsCount/@r.QuorumRequired approved</div>
+                                <div style="height:6px; background:#f3f4f6; border-radius:3px; overflow:hidden;">
+                                    <div style="height:100%; width:@pct%; background:#8BC34A; border-radius:3px;"></div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (r.MyVote == "Approved")
+                                {
+                                    <span style="background:#f1f8e9; color:#558B2F; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                                        <i class="bi bi-check-circle-fill"></i> Approved
+                                    </span>
+                                }
+                                else if (r.MyVote == "Rejected")
+                                {
+                                    <span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                                        <i class="bi bi-x-circle-fill"></i> Rejected
+                                    </span>
+                                }
+                                else
+                                {
+                                    <a asp-page="/SenateReview" asp-route-highlight="@r.Id"
+                                       style="background:#f8e8f8; color:#6C006D; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px; text-decoration:none;">
+                                        <i class="bi bi-hourglass"></i> Vote Now
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+else
+{
+    <div class="sa-card">
+        <div class="empty-state">
+            <div class="empty-icon" style="background:#f1f8e9; color:#8BC34A;"><i class="bi bi-clipboard2-check"></i></div>
+            <div class="empty-title">All caught up!</div>
+            <div class="empty-desc">There are no results pending Senate review right now. New submissions from HODs will appear here.</div>
+        </div>
+    </div>
+}

@@ -43,17 +43,18 @@ namespace Result_Notification_System.Pages
             public DateTime UploadedAt { get; set; }
         }
 
-        public async Task OnGetAsync(int page = 1)
+        public async Task OnGetAsync(int pageNum = 1)
         {
-            PageNum = page;
+            PageNum = pageNum;
 
-            SentCount   = await _db.Results.CountAsync(r => r.NotificationSent);
-            UnsentCount = await _db.Results.CountAsync(r => !r.NotificationSent);
-            TotalResults = await _db.Results.CountAsync();
+            SentCount   = await _db.Results.CountAsync(r => r.Status == "Approved" && r.NotificationSent);
+            UnsentCount = await _db.Results.CountAsync(r => r.Status == "Approved" && !r.NotificationSent);
+            TotalResults = await _db.Results.CountAsync(r => r.Status == "Approved");
 
             Results = await _db.Results
                 .Include(r => r.Student)
                 .Include(r => r.Courses)
+                .Where(r => r.Status == "Approved")
                 .OrderByDescending(r => r.UploadedAt)
                 .Skip((PageNum - 1) * PageSize)
                 .Take(PageSize)
@@ -78,7 +79,7 @@ namespace Result_Notification_System.Pages
             var result = await _db.Results
                 .Include(r => r.Student)
                 .Include(r => r.Courses)
-                .FirstOrDefaultAsync(r => r.Id == resultId);
+                .FirstOrDefaultAsync(r => r.Id == resultId && r.Status == "Approved");
 
             if (result == null) return RedirectToPage();
 
@@ -88,14 +89,14 @@ namespace Result_Notification_System.Pages
 
             try
             {
-                if ((channel == "Email" || channel == "Both") && !string.IsNullOrWhiteSpace(student.ParentEmail))
+                if (IsChannel(channel, "Email", "Both") && !string.IsNullOrWhiteSpace(student.ParentEmail))
                 {
                     await _email.SendAsync(student.ParentEmail, subject, BuildHtmlEmail(student, result));
                     _db.NotificationLogs.Add(new NotificationLog { ResultId = resultId, Channel = "Email", Status = "Sent" });
                 }
-                if ((channel == "WhatsApp" || channel == "Both") && !string.IsNullOrWhiteSpace(student.ParentWhatsApp))
+                if (IsChannel(channel, "WhatsApp", "Both") && !string.IsNullOrWhiteSpace(student.ParentWhatsApp))
                 {
-                    await _whatsapp.SendAsync(student.ParentWhatsApp, BuildResultMessage(student, result));
+                    await _whatsapp.SendAsync(student.ParentWhatsApp, BuildWhatsAppTemplateData(student, result));
                     _db.NotificationLogs.Add(new NotificationLog { ResultId = resultId, Channel = "WhatsApp", Status = "Sent" });
                 }
                 result.NotificationSent = true;
@@ -114,7 +115,7 @@ namespace Result_Notification_System.Pages
             var unsent = await _db.Results
                 .Include(r => r.Student)
                 .Include(r => r.Courses)
-                .Where(r => !r.NotificationSent)
+                .Where(r => r.Status == "Approved" && !r.NotificationSent)
                 .ToListAsync();
 
             foreach (var result in unsent)
@@ -124,14 +125,14 @@ namespace Result_Notification_System.Pages
                 var subject = $"Academic Result — {student.FullName} | {result.Session} {result.Semester}";
                 try
                 {
-                    if ((channel == "Email" || channel == "Both") && !string.IsNullOrWhiteSpace(student.ParentEmail))
+                    if (IsChannel(channel, "Email", "Both") && !string.IsNullOrWhiteSpace(student.ParentEmail))
                     {
                         await _email.SendAsync(student.ParentEmail, subject, BuildHtmlEmail(student, result));
                         _db.NotificationLogs.Add(new NotificationLog { ResultId = result.Id, Channel = "Email", Status = "Sent" });
                     }
-                    if ((channel == "WhatsApp" || channel == "Both") && !string.IsNullOrWhiteSpace(student.ParentWhatsApp))
+                    if (IsChannel(channel, "WhatsApp", "Both") && !string.IsNullOrWhiteSpace(student.ParentWhatsApp))
                     {
-                        await _whatsapp.SendAsync(student.ParentWhatsApp, BuildResultMessage(student, result));
+                        await _whatsapp.SendAsync(student.ParentWhatsApp, BuildWhatsAppTemplateData(student, result));
                         _db.NotificationLogs.Add(new NotificationLog { ResultId = result.Id, Channel = "WhatsApp", Status = "Sent" });
                     }
                     result.NotificationSent = true;
@@ -146,18 +147,31 @@ namespace Result_Notification_System.Pages
             return RedirectToPage();
         }
 
-        private static string BuildResultMessage(Student s, Result r)
+        private static bool IsChannel(string channel, params string[] accepted) =>
+            accepted.Any(a => string.Equals(channel, a, StringComparison.OrdinalIgnoreCase));
+
+        // WhatsApp templates only support a handful of short variables (no dynamic
+        // course tables) — keys here must match the variable names configured on
+        // the approved template in the Termii dashboard.
+        private static Dictionary<string, string> BuildWhatsAppTemplateData(Student s, Result r)
         {
-            var sb = new StringBuilder();
-            sb.AppendLine("RESULT NOTIFICATION");
-            sb.AppendLine($"Student: {s.FullName} ({s.MatricNumber})");
-            sb.AppendLine($"Department: {s.Department} | Level: {s.Level}");
-            sb.AppendLine($"Session: {r.Session} | {r.Semester}");
-            sb.AppendLine();
-            sb.AppendLine("COURSE RESULTS:");
-            foreach (var c in r.Courses)
-                sb.AppendLine($"  {c.CourseCode}: {c.Score}/100 — {c.Grade}");
-            return sb.ToString();
+            static int GradePoint(string grade) => grade switch
+            {
+                "A" => 5, "B" => 4, "C" => 3, "D" => 2, "E" => 1, _ => 0
+            };
+
+            int totalUnits = r.Courses.Sum(c => c.CreditUnits);
+            double totalPoints = r.Courses.Sum(c => c.CreditUnits * GradePoint(c.Grade));
+            double gpa = totalUnits > 0 ? Math.Round(totalPoints / totalUnits, 2) : 0;
+
+            return new Dictionary<string, string>
+            {
+                ["parent_name"] = s.ParentName ?? "Parent/Guardian",
+                ["student_name"] = s.FullName,
+                ["session"] = r.Session,
+                ["semester"] = r.Semester,
+                ["gpa"] = gpa.ToString("F2")
+            };
         }
 
         private static string BuildHtmlEmail(Student s, Result r)
@@ -200,7 +214,7 @@ namespace Result_Notification_System.Pages
 
             string gpaColor = gpa >= 4.5 ? "#059669" : gpa >= 3.5 ? "#2563eb" : gpa >= 2.5 ? "#d97706" : "#dc2626";
             string honourClass = gpa >= 4.5 ? "First Class" : gpa >= 3.5 ? "Second Class Upper" : gpa >= 2.5 ? "Second Class Lower" : gpa >= 1.5 ? "Third Class" : "Pass";
-            string programme = string.IsNullOrWhiteSpace(s.Programme) ? s.Department : s.Programme;
+            string programme = s.Department;
 
             return $@"<!DOCTYPE html>
 <html>

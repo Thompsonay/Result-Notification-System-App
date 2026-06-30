@@ -14,31 +14,22 @@ namespace Result_Notification_System.Pages
         private readonly AppDbContext _db;
         private readonly IPasswordHasher<AdminUser> _hasher;
         private readonly ILogger<AdminRegisterModel> _logger;
-        // ── Bound form fields ──
-        [BindProperty]
-        public string FullName { get; set; } = string.Empty;
+        [BindProperty] public string FullName        { get; set; } = string.Empty;
+        [BindProperty] public string Email           { get; set; } = string.Empty;
+        [BindProperty] public string StaffId         { get; set; } = string.Empty;
+        [BindProperty] public string AdminUnit       { get; set; } = string.Empty;
+        [BindProperty] public string Role            { get; set; } = "Admin";
+        [BindProperty] public string Password        { get; set; } = string.Empty;
+        [BindProperty] public string ConfirmPassword { get; set; } = string.Empty;
 
-        [BindProperty]
-        public string Email { get; set; } = string.Empty;
-
-        [BindProperty]
-        public string Role { get; set; } = "Admin";
-
-        [BindProperty]
-        public string Password { get; set; } = string.Empty;
-
-        [BindProperty]
-        public string ConfirmPassword { get; set; } = string.Empty;
-
-        // ── Field-level validation messages ──
-        public string? FullNameError { get; set; }
-        public string? EmailError { get; set; }
-        public string? PasswordError { get; set; }
+        public string? FullNameError        { get; set; }
+        public string? EmailError           { get; set; }
+        public string? StaffIdError         { get; set; }
+        public string? AdminUnitError       { get; set; }
+        public string? PasswordError        { get; set; }
         public string? ConfirmPasswordError { get; set; }
-
-        // ── Page-level messages ──
-        public string? ErrorMessage { get; set; }
-        public string? SuccessMessage { get; set; }
+        public string? ErrorMessage         { get; set; }
+        public string? SuccessMessage       { get; set; }
 
         public AdminRegisterModel(AppDbContext db, IPasswordHasher<AdminUser> hasher, ILogger<AdminRegisterModel> logger)
         {
@@ -51,44 +42,37 @@ namespace Result_Notification_System.Pages
 
         public async Task<IActionResult> OnPostRegisterAsync()
         {
-            // Clear previous errors
-            FullNameError = EmailError = PasswordError = ConfirmPasswordError = null;
+            FullNameError = EmailError = StaffIdError = AdminUnitError =
+            PasswordError = ConfirmPasswordError = null;
             ErrorMessage = SuccessMessage = null;
 
-            // Server-side validation
             if (string.IsNullOrWhiteSpace(FullName))
-            {
                 FullNameError = "Full name is required.";
-            }
 
             if (string.IsNullOrWhiteSpace(Email))
-            {
                 EmailError = "Email is required.";
-            }
             else if (!new EmailAddressAttribute().IsValid(Email))
-            {
                 EmailError = "Invalid email address.";
-            }
+            else if (!Email.EndsWith("@mtu.edu.ng", StringComparison.OrdinalIgnoreCase))
+                EmailError = "Only @mtu.edu.ng institutional email addresses are allowed.";
+
+            if (string.IsNullOrWhiteSpace(StaffId))
+                StaffIdError = "Staff ID is required.";
+
+            if (string.IsNullOrWhiteSpace(AdminUnit))
+                AdminUnitError = "Please select your admin unit.";
 
             if (string.IsNullOrWhiteSpace(Password))
-            {
                 PasswordError = "Password is required.";
-            }
             else if (Password.Length < 8)
-            {
                 PasswordError = "Password must be at least 8 characters.";
-            }
 
             if (Password != ConfirmPassword)
-            {
                 ConfirmPasswordError = "Passwords do not match.";
-            }
 
-            if (!string.IsNullOrEmpty(FullNameError) || !string.IsNullOrEmpty(EmailError) ||
-                !string.IsNullOrEmpty(PasswordError) || !string.IsNullOrEmpty(ConfirmPasswordError))
-            {
+            if (FullNameError != null || EmailError != null || StaffIdError != null ||
+                AdminUnitError != null || PasswordError != null || ConfirmPasswordError != null)
                 return Page();
-            }
 
             // Check if email already exists
             var exists = await _db.AdminUsers.AnyAsync(u => u.Username == Email);

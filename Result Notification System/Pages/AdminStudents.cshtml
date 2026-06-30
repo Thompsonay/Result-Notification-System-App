@@ -53,11 +53,23 @@
         <button class="btn-outline-dark" onclick="openImportModal()">
             <i class="bi bi-upload"></i> Import CSV
         </button>
-        <a asp-page="/AdminStudentsCreate" class="btn-primary-dark">
+        <button type="button" class="btn-primary-dark" onclick="openCreate()">
             <i class="bi bi-plus-lg"></i> Add Student
-        </a>
+        </button>
     </div>
 </div>
+
+@if (!string.IsNullOrEmpty(Model.SaveMessage))
+{
+    bool ok = Model.SaveSuccess;
+    <div style="position:fixed;top:20px;right:24px;z-index:9999;padding:13px 20px;border-radius:10px;font-size:13px;font-weight:600;
+                display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);
+                background:@(ok?"#f1f8e9":"#fef2f2");border:1px solid @(ok?"rgba(139,195,74,.4)":"#fecaca");
+                color:@(ok?"#33691E":"#b91c1c");" id="saveToast">
+        <i class="bi bi-@(ok ? "check-circle-fill" : "exclamation-circle-fill")"></i>
+        @Model.SaveMessage
+    </div>
+}
 
 <!-- Filters Row -->
 <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
@@ -130,6 +142,14 @@
                             @if (s.HasParent)
                             {
                                 <span class="badge-linked"><i class="bi bi-circle-fill" style="font-size:7px; margin-right:4px;"></i> Linked</span>
+                                @if (!string.IsNullOrWhiteSpace(s.ParentEmail))
+                                {
+                                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">@s.ParentEmail</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(s.ParentWhatsApp))
+                                {
+                                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">@s.ParentWhatsApp</div>
+                                }
                             }
                             else
                             {
@@ -138,10 +158,10 @@
                         </td>
                         <td>
                             <div class="d-flex gap-2">
-                                <a asp-page="/AdminStudentsEdit" asp-route-id="@s.Id"
-                                   class="btn-icon-action" title="Edit">
+                                <button type="button" class="btn-icon-action" title="Edit"
+                                        onclick="openEdit(@s.Id,`@Html.Raw(s.FullName.Replace("`","\\`"))`,`@s.MatricNumber`,`@s.College`,`@s.Department`,`@s.Level`,`@Html.Raw((s.ParentName??string.Empty).Replace("`","\\`"))`,`@Html.Raw((s.ParentEmail??string.Empty).Replace("`","\\`"))`,`@Html.Raw((s.ParentWhatsApp??string.Empty).Replace("`","\\`"))`,`@(s.ParentChannel??string.Empty)`)">
                                     <i class="bi bi-pencil"></i>
-                                </a>
+                                </button>
                                 <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id"
                                       onsubmit="return confirm('Delete @s.FullName?');">
                                     @Html.AntiForgeryToken()
@@ -162,7 +182,7 @@
             <div class="sa-page-btns">
                 @if (Model.PageNum > 1)
                 {
-                    <a asp-page="/AdminStudents" asp-route-page="@(Model.PageNum - 1)"
+                    <a asp-page="/AdminStudents" asp-route-pageNum="@(Model.PageNum - 1)"
                        asp-route-search="@Model.Search" asp-route-department="@Model.Department"
                        asp-route-level="@Model.Level" class="sa-page-btn">
                         <i class="bi bi-chevron-left"></i>
@@ -170,13 +190,13 @@
                 }
                 @for (int p = 1; p <= Model.TotalPages; p++)
                 {
-                    <a asp-page="/AdminStudents" asp-route-page="@p"
+                    <a asp-page="/AdminStudents" asp-route-pageNum="@p"
                        asp-route-search="@Model.Search" asp-route-department="@Model.Department"
                        asp-route-level="@Model.Level" class="sa-page-btn @(p == Model.PageNum ? "active" : "")">@p</a>
                 }
                 @if (Model.PageNum < Model.TotalPages)
                 {
-                    <a asp-page="/AdminStudents" asp-route-page="@(Model.PageNum + 1)"
+                    <a asp-page="/AdminStudents" asp-route-pageNum="@(Model.PageNum + 1)"
                        asp-route-search="@Model.Search" asp-route-department="@Model.Department"
                        asp-route-level="@Model.Level" class="sa-page-btn">
                         <i class="bi bi-chevron-right"></i>
@@ -197,12 +217,130 @@
                 <button class="btn-primary-dark" onclick="openImportModal()">
                     <i class="bi bi-upload"></i> Import CSV
                 </button>
-                <a asp-page="/AdminStudentsCreate" class="btn-outline-dark">
+                <button type="button" class="btn-outline-dark" onclick="openCreate()">
                     <i class="bi bi-plus-lg"></i> Add Manually
-                </a>
+                </button>
             </div>
         </div>
     }
+</div>
+
+<!-- ── Add / Edit Student Modal ── -->
+<div id="studentModal" style="display:none;position:fixed;inset:0;z-index:1050;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:520px;margin:20px;box-shadow:0 24px 64px rgba(0,0,0,.3);overflow:hidden;max-height:90vh;display:flex;flex-direction:column;">
+        <div style="background:#6C006D;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+            <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.6);" id="studentModalLabel">ADD STUDENT</div>
+                <div style="font-size:15px;font-weight:700;color:#fff;margin-top:2px;" id="studentModalName">New Student</div>
+            </div>
+            <button type="button" onclick="closeStudentModal()" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:16px;">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <form method="post" id="studentForm" style="padding:24px;overflow-y:auto;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="studentId" id="sStudentId" />
+            <input type="hidden" name="search" value="@Model.Search" />
+            <input type="hidden" name="returnDepartment" value="@Model.Department" />
+            <input type="hidden" name="returnLevel" value="@Model.Level" />
+            <input type="hidden" name="returnPage" value="@Model.PageNum" />
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Full Name <span style="color:#ef4444;">*</span></label>
+                <input id="sFullName" name="fullName" type="text" required
+                       style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;font-family:inherit;"
+                       onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Matric Number <span style="color:#ef4444;">*</span></label>
+                    <input id="sMatric" name="matricNumber" type="text" required
+                           style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;font-family:monospace;outline:none;"
+                           onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Level</label>
+                    <select id="sLevel" name="level"
+                            style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;appearance:none;background:#fff;font-family:inherit;"
+                            onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'">
+                        <option value="100">100 Level</option>
+                        <option value="200">200 Level</option>
+                        <option value="300">300 Level</option>
+                        <option value="400">400 Level</option>
+                        <option value="500">500 Level</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">College <span style="color:#ef4444;">*</span></label>
+                    <select id="sCollege" name="college" required onchange="filterStudentDepartments(this.value)"
+                            style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;appearance:none;background:#fff;font-family:inherit;"
+                            onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'">
+                        <option value="">Select college</option>
+                        <option value="CBAS">CBAS</option>
+                        <option value="CHMS">CHMS</option>
+                        <option value="CAHS">CAHS</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Department <span style="color:#ef4444;">*</span></label>
+                    <select id="sDepartment" name="department" required
+                            style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;appearance:none;background:#fff;font-family:inherit;"
+                            onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'">
+                        <option value="">Select college first</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Parent / Guardian Name</label>
+                <input id="sParentName" name="parentName" type="text"
+                       style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;font-family:inherit;"
+                       onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Parent Email</label>
+                    <input id="sParentEmail" name="parentEmail" type="email"
+                           style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;outline:none;font-family:inherit;"
+                           onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Parent WhatsApp</label>
+                    <input id="sParentWA" name="parentWhatsApp" type="tel"
+                           style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;outline:none;font-family:inherit;"
+                           onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'" />
+                </div>
+            </div>
+
+            <div style="margin-bottom:22px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">Notification Channel</label>
+                <select id="sParentChannel" name="parentChannel"
+                        style="width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;outline:none;appearance:none;background:#fff;font-family:inherit;"
+                        onfocus="this.style.borderColor='#6C006D'" onblur="this.style.borderColor='#e5e7eb'">
+                    <option value="">— None —</option>
+                    <option value="Email">Email</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Both">Both</option>
+                </select>
+            </div>
+
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button type="button" onclick="closeStudentModal()"
+                        style="padding:10px 20px;border:1.5px solid #e5e7eb;border-radius:9px;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#374151;">
+                    Cancel
+                </button>
+                <button type="submit"
+                        style="padding:10px 22px;background:#6C006D;color:#fff;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">
+                    <i class="bi bi-check2"></i> Save Student
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- ── Import Modal ── -->
@@ -325,6 +463,84 @@
     .btn-outline-dark:hover { border-color:var(--accent); color:var(--accent); background:rgba(99,102,241,.04); }
 </style>
 <script>
+    const studentDeptMap = {
+        'CBAS': [
+            'Computer Science','Mathematics','Statistics','Physics',
+            'Geophysics','Microbiology','Biological Sciences',
+            'Chemistry / Biochemistry','Industrial Chemistry'
+        ],
+        'CHMS': [
+            'Mass Communication','Accounting','Business Administration',
+            'Economics','Marketing','Public Administration'
+        ],
+        'CAHS': [
+            'Nursing Science','Medical Laboratory Science',
+            'Public Health','Anatomy'
+        ]
+    };
+
+    function filterStudentDepartments(college, savedDept) {
+        const sel = document.getElementById('sDepartment');
+        const depts = studentDeptMap[college] || [];
+        sel.innerHTML = '<option value="">Select department</option>';
+        depts.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d; opt.textContent = d;
+            if (d === savedDept) opt.selected = true;
+            sel.appendChild(opt);
+        });
+    }
+
+    function openCreate() {
+        document.getElementById('studentModalLabel').textContent = 'ADD STUDENT';
+        document.getElementById('studentModalName').textContent = 'New Student';
+        document.getElementById('studentForm').action = '/AdminStudents?handler=Create';
+        document.getElementById('sStudentId').value = '';
+        document.getElementById('sFullName').value = '';
+        document.getElementById('sMatric').value = '';
+        document.getElementById('sLevel').value = '100';
+        document.getElementById('sCollege').value = '';
+        filterStudentDepartments('', '');
+        document.getElementById('sParentName').value = '';
+        document.getElementById('sParentEmail').value = '';
+        document.getElementById('sParentWA').value = '';
+        document.getElementById('sParentChannel').value = '';
+        document.getElementById('studentModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('sFullName').focus(), 50);
+    }
+
+    function openEdit(id, name, matric, college, department, level, parentName, parentEmail, parentWA, parentChannel) {
+        document.getElementById('studentModalLabel').textContent = 'EDIT STUDENT';
+        document.getElementById('studentModalName').textContent = name;
+        document.getElementById('studentForm').action = '/AdminStudents?handler=Edit';
+        document.getElementById('sStudentId').value = id;
+        document.getElementById('sFullName').value = name;
+        document.getElementById('sMatric').value = matric;
+        document.getElementById('sLevel').value = level;
+        document.getElementById('sCollege').value = college;
+        filterStudentDepartments(college, department);
+        document.getElementById('sParentName').value = parentName;
+        document.getElementById('sParentEmail').value = parentEmail;
+        document.getElementById('sParentWA').value = parentWA;
+        document.getElementById('sParentChannel').value = parentChannel;
+        document.getElementById('studentModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('sFullName').focus(), 50);
+    }
+
+    function closeStudentModal() {
+        document.getElementById('studentModal').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    document.getElementById('studentModal').addEventListener('click', function (e) {
+        if (e.target === this) closeStudentModal();
+    });
+
+    const studentToast = document.getElementById('saveToast');
+    if (studentToast) setTimeout(() => studentToast.style.display = 'none', 4000);
+
     function openImportModal() {
         document.getElementById('importOverlay').style.display = 'flex';
         document.body.style.overflow = 'hidden';

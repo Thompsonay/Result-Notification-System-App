@@ -1,0 +1,342 @@
+@page
+@model Result_Notification_System.Pages.SenateReviewModel
+@{
+    ViewData["Title"] = "Pending Review";
+    Layout = "_SenateLayout";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Results Pending Review</h1>
+        <p class="page-subtitle">Approve or reject all pending results in a level at once. Quorum needed per result: @Model.QuorumRequired of @Model.TotalSenateMembers senators.</p>
+    </div>
+    <div style="background:#f1f8e9; border:1.5px solid rgba(139,195,74,.4); border-radius:10px; padding:10px 16px; font-size:13px; color:#33691E; font-weight:600; display:flex; align-items:center; gap:8px;">
+        <i class="bi bi-people-fill" style="color:#8BC34A;"></i>
+        @Model.PendingCount pending result(s)
+    </div>
+</div>
+
+@if (Model.LevelGroups != null && Model.LevelGroups.Any())
+{
+    @foreach (var group in Model.LevelGroups)
+    {
+        <div class="sa-card mb-4" id="level-@group.Level">
+            <div class="sa-card-header">
+                <div>
+                    <div class="sa-card-title">Level @group.Level</div>
+                    <div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">
+                        @group.Results.Count result(s) in this level &bull;
+                        @if (group.PendingForMeCount > 0)
+                        {
+                            <span>@group.PendingForMeCount awaiting your vote</span>
+                        }
+                        else
+                        {
+                            <span>You have voted on all of them</span>
+                        }
+                    </div>
+                </div>
+                @if (group.PendingForMeCount > 0)
+                {
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" onclick="openLevelVoteModal('@group.Level', 'Approved', @group.PendingForMeCount)"
+                                style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; background:#8BC34A; color:#fff; border:none; border-radius:8px; font-size:13.5px; font-weight:700; cursor:pointer; transition:background .15s;"
+                                onmouseover="this.style.background='#7CB342'" onmouseout="this.style.background='#8BC34A'">
+                            <i class="bi bi-hand-thumbs-up-fill"></i> Approve All
+                        </button>
+                        <button type="button" onclick="openLevelVoteModal('@group.Level', 'Rejected', @group.PendingForMeCount)"
+                                style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; background:#ef4444; color:#fff; border:none; border-radius:8px; font-size:13.5px; font-weight:700; cursor:pointer; transition:background .15s;"
+                                onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">
+                            <i class="bi bi-hand-thumbs-down-fill"></i> Reject All
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <span style="background:#f1f8e9; color:#33691E; padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="bi bi-check2-all"></i> All voted
+                    </span>
+                }
+            </div>
+
+            @if (group.CourseSummary.Any())
+            {
+                <div style="padding:16px 20px 24px; border-bottom:1px solid var(--border); background:#fafafa; margin-bottom:8px;">
+                    <div style="font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">Course Performance Summary</div>
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                            <thead>
+                                <tr style="border-bottom:1px solid var(--border);">
+                                    <th style="padding:6px 10px; text-align:left; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Code</th>
+                                    <th style="padding:6px 10px; text-align:left; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Course</th>
+                                    <th style="padding:6px 10px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Students</th>
+                                    <th style="padding:6px 10px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Passed</th>
+                                    <th style="padding:6px 10px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Failed</th>
+                                    <th style="padding:6px 10px; text-align:left; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Pass Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var c in group.CourseSummary)
+                                {
+                                    int passPct = c.TotalStudents > 0 ? (int)((c.PassCount * 100.0) / c.TotalStudents) : 0;
+                                    <tr style="border-bottom:1px solid #f3f4f6;">
+                                        <td style="padding:8px 10px; font-weight:600; font-family:monospace; color:var(--accent);">@c.CourseCode</td>
+                                        <td style="padding:8px 10px; color:var(--text-dark);">@c.CourseTitle</td>
+                                        <td style="padding:8px 10px; text-align:center; color:var(--text-muted);">@c.TotalStudents</td>
+                                        <td style="padding:8px 10px; text-align:center; font-weight:700; color:#16a34a;">@c.PassCount</td>
+                                        <td style="padding:8px 10px; text-align:center; font-weight:700; color:#dc2626;">@c.FailCount</td>
+                                        <td style="padding:8px 10px; min-width:120px;">
+                                            <div style="display:flex; align-items:center; gap:8px;">
+                                                <div style="flex:1; height:6px; background:#fee2e2; border-radius:3px; overflow:hidden;">
+                                                    <div style="height:100%; width:@passPct%; background:#8BC34A; border-radius:3px;"></div>
+                                                </div>
+                                                <span style="font-size:11.5px; color:var(--text-muted); white-space:nowrap;">@passPct%</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            <div style="padding:16px 20px 4px; font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Student Results</div>
+
+            <div style="overflow-x:auto;">
+                <table class="sa-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Department / HOD</th>
+                            <th>Session</th>
+                            <th>Courses</th>
+                            <th>Senate Votes</th>
+                            <th>My Vote</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            var colors = new[] { "", "blue", "green", "purple", "rose", "sky" };
+                            int i = 0;
+                        }
+                        @foreach (var r in group.Results)
+                        {
+                            var col = colors[i % colors.Length];
+                            var av = string.Join("", r.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0].ToString().ToUpper()));
+                            i++;
+                            int pct = r.QuorumRequired > 0 ? Math.Min(100, (int)((r.ApprovalsCount * 100.0) / r.QuorumRequired)) : 0;
+                            bool isHighlighted = Model.HighlightResultId == r.Id;
+                            <tr id="result-@r.Id" data-bs-toggle="modal" data-bs-target="#studentModal-@r.Id"
+                                style="cursor:pointer; @(isHighlighted ? "background:rgba(139,195,74,.1);" : "")">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="table-avatar @col">@av</div>
+                                        <div>
+                                            <div class="table-name">@r.StudentName</div>
+                                            <div class="table-sub">@r.MatricNumber</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="font-size:13px;">
+                                    @r.Department
+                                    <div style="font-size:11px; color:var(--text-muted);">@r.HodName</div>
+                                </td>
+                                <td style="font-size:13px;">
+                                    @r.Session
+                                    <div style="font-size:11px; color:var(--text-muted);">@r.Semester</div>
+                                </td>
+                                <td>
+                                    <span style="background:#f3f4f6; color:var(--text-mid); padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">
+                                        @r.CourseCount course@(r.CourseCount == 1 ? "" : "s")
+                                    </span>
+                                </td>
+                                <td style="min-width:100px;">
+                                    <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">@r.ApprovalsCount/@r.QuorumRequired approved</div>
+                                    <div style="height:6px; background:#f3f4f6; border-radius:3px; overflow:hidden;">
+                                        <div style="height:100%; width:@pct%; background:#8BC34A; border-radius:3px;"></div>
+                                    </div>
+                                    @if (r.RejectionsCount > 0)
+                                    {
+                                        <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">@r.RejectionsCount rejection(s)</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (r.MyVote == "Approved")
+                                    {
+                                        <span style="background:#f1f8e9; color:#558B2F; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                                            <i class="bi bi-check-circle-fill"></i> Approved
+                                        </span>
+                                    }
+                                    else if (r.MyVote == "Rejected")
+                                    {
+                                        <span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                                            <i class="bi bi-x-circle-fill"></i> Rejected
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="background:#f8e8f8; color:#6C006D; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                                            <i class="bi bi-hourglass"></i> Pending
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @foreach (var r in group.Results)
+        {
+            <div class="modal fade sa-modal" id="studentModal-@r.Id" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title">@r.StudentName</h5>
+                                <div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">
+                                    @r.MatricNumber &bull; @r.Department &bull; Level @r.Level &bull; @r.Session (@r.Semester)
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                    <thead>
+                                        <tr style="background:#f9fafb; border-bottom:1px solid var(--border);">
+                                            <th style="padding:8px 12px; text-align:left; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Course</th>
+                                            <th style="padding:8px 12px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Code</th>
+                                            <th style="padding:8px 12px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Units</th>
+                                            <th style="padding:8px 12px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Score</th>
+                                            <th style="padding:8px 12px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Grade</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var c in r.Courses)
+                                        {
+                                            <tr style="border-bottom:1px solid #f3f4f6;">
+                                                <td style="padding:8px 12px; color:var(--text-dark);">@c.CourseTitle</td>
+                                                <td style="padding:8px 12px; font-weight:600; font-family:monospace; color:var(--accent);">@c.CourseCode</td>
+                                                <td style="padding:8px 12px; color:var(--text-muted);">@c.CreditUnits</td>
+                                                <td style="padding:8px 12px; font-weight:600;">@c.Score</td>
+                                                <td style="padding:8px 12px;">
+                                                    <span style="font-weight:700; font-size:14px;
+                                                                 color:@(c.Grade == "A" ? "#16a34a" : c.Grade == "B" ? "#2563eb" : c.Grade == "C" ? "#d97706" : c.Grade == "D" ? "#ea580c" : "#dc2626");">
+                                                        @c.Grade
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+                                <div style="font-size:12.5px; color:var(--text-muted);">@r.ApprovalsCount/@r.QuorumRequired senate approvals &bull; @r.RejectionsCount rejection(s)</div>
+                                @if (r.MyVote == "Approved")
+                                {
+                                    <span style="background:#f1f8e9; color:#558B2F; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600;"><i class="bi bi-check-circle-fill"></i> You approved this result</span>
+                                }
+                                else if (r.MyVote == "Rejected")
+                                {
+                                    <span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600;"><i class="bi bi-x-circle-fill"></i> You rejected this result</span>
+                                }
+                                else
+                                {
+                                    <span style="background:#f8e8f8; color:#6C006D; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600;"><i class="bi bi-hourglass"></i> Awaiting your vote</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn-outline-dark" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+}
+else
+{
+    <div class="sa-card">
+        <div class="empty-state">
+            <div class="empty-icon" style="background:#f1f8e9; color:#8BC34A;"><i class="bi bi-clipboard2-check"></i></div>
+            <div class="empty-title">No results pending review</div>
+            <div class="empty-desc">HODs will submit results here for the Senate to vote on. Check back later.</div>
+        </div>
+    </div>
+}
+
+<!-- Bulk Level Vote Modal -->
+<div class="modal fade sa-modal" id="voteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="voteModalTitle">Confirm Vote</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="VoteLevel">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="voteLevel" name="level" />
+                    <input type="hidden" id="voteDecision" name="vote" />
+
+                    <div id="voteConfirmMsg" style="font-size:14px; color:var(--text-dark); margin-bottom:16px;"></div>
+
+                    <label class="form-label">Comment <span style="font-weight:400; color:var(--text-muted);">(optional — required if rejecting)</span></label>
+                    <textarea name="comment" id="voteComment" class="form-control" rows="3"
+                              placeholder="Add a comment or reason for your decision..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="voteSubmitBtn" class="btn-primary-dark">
+                        <i class="bi bi-check-lg"></i> Confirm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openLevelVoteModal(level, decision, pendingCount) {
+        document.getElementById('voteLevel').value    = level;
+        document.getElementById('voteDecision').value  = decision;
+        document.getElementById('voteComment').value   = '';
+
+        const isApprove = decision === 'Approved';
+        document.getElementById('voteModalTitle').textContent = isApprove ? 'Confirm Bulk Approval' : 'Confirm Bulk Rejection';
+        document.getElementById('voteConfirmMsg').innerHTML   =
+            isApprove
+            ? '<i class="bi bi-check-circle-fill" style="color:#8BC34A; margin-right:8px;"></i> You are voting to <strong>approve</strong> all ' + pendingCount + ' pending result(s) in Level ' + level + '.'
+            : '<i class="bi bi-x-circle-fill" style="color:#ef4444; margin-right:8px;"></i> You are voting to <strong>reject</strong> all ' + pendingCount + ' pending result(s) in Level ' + level + '. Please provide a reason below.';
+
+        const btn = document.getElementById('voteSubmitBtn');
+        btn.style.background = isApprove ? '#8BC34A' : '#ef4444';
+        btn.innerHTML = isApprove
+            ? '<i class="bi bi-hand-thumbs-up-fill"></i> Confirm Approval'
+            : '<i class="bi bi-hand-thumbs-down-fill"></i> Confirm Rejection';
+
+        document.getElementById('voteComment').required = !isApprove;
+
+        const modal = new bootstrap.Modal(document.getElementById('voteModal'));
+        modal.show();
+    }
+
+    // Highlight / scroll to a specific result or level after navigation
+    const params = new URLSearchParams(window.location.search);
+    const highlight = params.get('highlight');
+    const level = params.get('level');
+    if (highlight) {
+        const el = document.getElementById('result-' + highlight);
+        if (el) { setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
+    } else if (level) {
+        const el = document.getElementById('level-' + level);
+        if (el) { setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); }
+    }
+</script>
+}

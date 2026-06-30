@@ -35,7 +35,7 @@ namespace Result_Notification_System.Services
             if (!hasEmail && !hasWhatsApp) return;
 
             string htmlBody = BuildEmailHtml(result, student);
-            string textBody = BuildWhatsAppText(result, student);
+            var templateData = BuildWhatsAppTemplateData(result, student);
             string subject = $"[MTU] {result.Semester} {result.Session} Result – {student.FullName}";
 
             if (hasEmail)
@@ -69,11 +69,7 @@ namespace Result_Notification_System.Services
             {
                 try
                 {
-                    var toNumber = student.ParentWhatsApp!.Trim();
-                    if (!toNumber.StartsWith("whatsapp:"))
-                        toNumber = "whatsapp:" + toNumber;
-
-                    await _whatsapp.SendAsync(toNumber, textBody);
+                    await _whatsapp.SendAsync(student.ParentWhatsApp!.Trim(), templateData);
                     _db.NotificationLogs.Add(new NotificationLog
                     {
                         ResultId = resultId,
@@ -158,7 +154,7 @@ namespace Result_Notification_System.Services
             </tr>");
             }
 
-            string prog = string.IsNullOrWhiteSpace(student.Programme) ? student.Department : student.Programme;
+            string prog = student.Department;
 
             return $@"<!DOCTYPE html>
 <html lang='en'>
@@ -294,43 +290,26 @@ namespace Result_Notification_System.Services
 </html>";
         }
 
-        // ── WhatsApp Text ──────────────────────────────────────────────────────
+        // ── WhatsApp Template Data ─────────────────────────────────────────────
+        // WhatsApp templates only support a handful of short variables (no dynamic
+        // course tables) — keys here must match the variable names configured on
+        // the approved template in the Termii dashboard.
 
-        private static string BuildWhatsAppText(Result result, Student student)
+        private static Dictionary<string, string> BuildWhatsAppTemplateData(Result result, Student student)
         {
             var courses = result.Courses.ToList();
             int totalUnits = courses.Sum(c => c.CreditUnits);
-            int unitsPassed = courses.Where(c => c.Grade != "F").Sum(c => c.CreditUnits);
             int totalQP = courses.Sum(c => c.CreditUnits * GradePoints(c.Grade));
             double gpa = totalUnits > 0 ? Math.Round((double)totalQP / totalUnits, 2) : 0;
-            string cls = GpaClass(gpa);
 
-            var sb = new StringBuilder();
-            sb.AppendLine("🎓 *MOUNTAIN TOP UNIVERSITY*");
-            sb.AppendLine("*EXAMINATION RESULT NOTIFICATION*");
-            sb.AppendLine("━━━━━━━━━━━━━━━━━━━━━━");
-            sb.AppendLine($"*Student:* {student.FullName}");
-            sb.AppendLine($"*Matric No:* {student.MatricNumber}");
-            sb.AppendLine($"*Department:* {student.Department}");
-            sb.AppendLine($"*Session:* {result.Session}");
-            sb.AppendLine($"*Semester:* {result.Semester}  |  *Level:* {student.Level}");
-            sb.AppendLine("━━━━━━━━━━━━━━━━━━━━━━");
-            sb.AppendLine("📋 *COURSE RESULTS*");
-            sb.AppendLine();
-            foreach (var c in courses)
+            return new Dictionary<string, string>
             {
-                string icon = c.Grade == "A" ? "🟢" : c.Grade == "F" ? "🔴" : "🔵";
-                sb.AppendLine($"{icon} *{c.CourseCode}* — Score: {c.Score} | Grade: *{c.Grade}*");
-            }
-            sb.AppendLine();
-            sb.AppendLine("━━━━━━━━━━━━━━━━━━━━━━");
-            sb.AppendLine($"📊 *SEMESTER SUMMARY*");
-            sb.AppendLine($"Units Taken: *{totalUnits}*  |  Units Passed: *{unitsPassed}*");
-            sb.AppendLine($"GPA: *{gpa:F2}*  |  Classification: *{cls}*");
-            sb.AppendLine("━━━━━━━━━━━━━━━━━━━━━━");
-            sb.AppendLine("_Automated notification — MTU Result System_");
-
-            return sb.ToString();
+                ["parent_name"] = student.ParentName ?? "Parent/Guardian",
+                ["student_name"] = student.FullName,
+                ["session"] = result.Session,
+                ["semester"] = result.Semester,
+                ["gpa"] = gpa.ToString("F2")
+            };
         }
     }
 }

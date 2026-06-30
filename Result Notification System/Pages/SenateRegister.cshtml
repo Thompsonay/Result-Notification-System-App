@@ -1,0 +1,290 @@
+@page
+@model Result_Notification_System.Pages.SenateRegisterModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Register Senate Account";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register Senate – Result Archive</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6C006D 0%, #8BC34A 100%);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Segoe UI', system-ui, sans-serif; padding: 24px 20px;
+        }
+
+        .reg-wrap { width: 100%; max-width: 520px; }
+
+        .login-brand { text-align: center; margin-bottom: 28px; }
+        .login-brand-icon {
+            width: 64px; height: 64px;
+            background: rgba(139,195,74,.2); border: 1.5px solid rgba(139,195,74,.4);
+            border-radius: 18px; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 28px; color: #c5e69a; margin-bottom: 14px;
+        }
+        .login-brand-name { font-size: 20px; font-weight: 800; color: #fff; }
+        .login-brand-sub  { font-size: 12px; color: rgba(255,255,255,.45); margin-top: 3px; letter-spacing: .5px; text-transform: uppercase; }
+        .role-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(139,195,74,.2); border: 1px solid rgba(139,195,74,.4);
+            color: #c5e69a; border-radius: 20px; padding: 5px 14px;
+            font-size: 12px; font-weight: 600; margin-top: 10px;
+        }
+
+        .reg-card { background: #fff; border-radius: 16px; padding: 36px 32px; box-shadow: 0 24px 64px rgba(0,0,0,.35); }
+        .reg-card-title { font-size: 18px; font-weight: 700; color: #33691E; margin-bottom: 4px; }
+        .reg-card-sub   { font-size: 13px; color: #9ca3af; margin-bottom: 24px; }
+
+        .reg-error   { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 11px 14px; font-size: 13px; display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+        .reg-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 10px; padding: 11px 14px; font-size: 13px; display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+
+        /* Senate info strip */
+        .senate-info {
+            background: #f1f8e9; border: 1px solid rgba(139,195,74,.4); border-radius: 10px;
+            padding: 12px 16px; font-size: 13px; color: #33691E; margin-bottom: 20px;
+            display: flex; align-items: flex-start; gap: 10px;
+        }
+        .senate-info i { font-size: 16px; flex-shrink: 0; margin-top: 1px; color: #8BC34A; }
+
+        .section-divider { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #9ca3af; margin: 18px 0 14px; display: flex; align-items: center; gap: 10px; }
+        .section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: #f3f4f6; }
+
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .field-group { margin-bottom: 16px; }
+        .field-label { display: block; font-size: 12.5px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+        .field-label .req { color: #ef4444; margin-left: 2px; }
+        .field-input-wrap { position: relative; }
+        .field-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 15px; pointer-events: none; }
+        .field-input, .field-select {
+            width: 100%; padding: 11px 12px 11px 38px;
+            border: 1.5px solid #e5e7eb; border-radius: 10px;
+            font-size: 14px; color: #111827; outline: none;
+            transition: border-color .15s, box-shadow .15s; background: #f9fafb; font-family: inherit;
+        }
+        .field-input:focus, .field-select:focus { border-color: #8BC34A; background: #fff; box-shadow: 0 0 0 3px rgba(139,195,74,.15); }
+        .field-input.invalid { border-color: #ef4444; }
+        .field-select { appearance: none; cursor: pointer; }
+        .field-error { font-size: 11.5px; color: #ef4444; margin-top: 4px; }
+        .field-hint  { font-size: 11.5px; color: #9ca3af; margin-top: 4px; }
+        .field-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #9ca3af; cursor: pointer; font-size: 15px; }
+        .field-toggle:hover { color: #7CB342; }
+
+        .email-domain-badge {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            background: #f1f8e9; color: #558B2F; border-radius: 6px;
+            font-size: 11px; font-weight: 700; padding: 2px 8px; pointer-events: none;
+        }
+        .field-input.has-badge { padding-right: 110px; }
+
+        .pwd-strength { margin-top: 6px; }
+        .pwd-bars { display: flex; gap: 3px; margin-bottom: 4px; }
+        .pwd-bar { height: 3px; flex: 1; border-radius: 2px; background: #e5e7eb; transition: background .2s; }
+        .pwd-bar.weak   { background: #ef4444; }
+        .pwd-bar.fair   { background: #f59e0b; }
+        .pwd-bar.good   { background: #3b82f6; }
+        .pwd-bar.strong { background: #8BC34A; }
+        .pwd-label { font-size: 11px; color: #9ca3af; }
+
+        .btn-register {
+            width: 100%; padding: 13px; background: #8BC34A; color: #fff;
+            border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+            cursor: pointer; transition: background .15s, transform .1s;
+            display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px;
+        }
+        .btn-register:hover  { background: #7CB342; }
+        .btn-register:active { transform: scale(.98); }
+
+        .back-link { text-align: center; margin-top: 20px; font-size: 12.5px; color: rgba(255,255,255,.45); }
+        .back-link a { color: rgba(255,255,255,.8); font-weight: 600; margin-left: 4px; text-decoration: none; }
+        .role-links { display: flex; justify-content: center; gap: 16px; margin-top: 14px; font-size: 12px; }
+        .role-links a { color: rgba(255,255,255,.4); text-decoration: none; }
+        .role-links a:hover { color: rgba(255,255,255,.8); }
+
+        @@media (max-width: 480px) { .reg-card { padding: 28px 18px; } .row-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="reg-wrap">
+
+    <div class="login-brand">
+        <div class="login-brand-icon"><i class="bi bi-shield-check"></i></div>
+        <div class="login-brand-name">Result Archive</div>
+        <div class="login-brand-sub">Result Notification System</div>
+        <div class="role-badge"><i class="bi bi-award"></i> Senate Portal</div>
+    </div>
+
+    <div class="reg-card">
+        <div class="reg-card-title">Create Senate Account</div>
+        <div class="reg-card-sub">Register as a Senate member to review and vote on HOD-submitted results.</div>
+
+        <div class="senate-info">
+            <i class="bi bi-info-circle-fill"></i>
+            <div>Senate members review results from all departments and cast approval votes. Results are released to Admin only when the required quorum is reached.</div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))  { <div class="reg-error">  <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage  </div> }
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage)) { <div class="reg-success"><i class="bi bi-check-circle-fill"></i>        @Model.SuccessMessage </div> }
+
+        <form method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div class="section-divider">Personal Information</div>
+
+            <div class="row-2">
+                <div class="field-group">
+                    <label class="field-label" for="title">Title <span class="req">*</span></label>
+                    <div class="field-input-wrap">
+                        <i class="bi bi-award field-icon"></i>
+                        <select id="title" name="title" class="field-select" required>
+                            <option value="">Select</option>
+                            <option value="Prof."  selected="@(Model.Title == "Prof.")">Prof.</option>
+                            <option value="Dr."    selected="@(Model.Title == "Dr.")">Dr.</option>
+                            <option value="Mr."    selected="@(Model.Title == "Mr.")">Mr.</option>
+                            <option value="Mrs."   selected="@(Model.Title == "Mrs.")">Mrs.</option>
+                            <option value="Ms."    selected="@(Model.Title == "Ms.")">Ms.</option>
+                        </select>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.TitleError)) { <div class="field-error">@Model.TitleError</div> }
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="staffId">Staff ID <span class="req">*</span></label>
+                    <div class="field-input-wrap">
+                        <i class="bi bi-person-badge field-icon"></i>
+                        <input id="staffId" name="staffId" type="text" class="field-input"
+                               placeholder="MTU/STAFF/001" value="@Model.StaffId" required />
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.StaffIdError)) { <div class="field-error">@Model.StaffIdError</div> }
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="fullName">Full Name <span class="req">*</span></label>
+                <div class="field-input-wrap">
+                    <i class="bi bi-person field-icon"></i>
+                    <input id="fullName" name="fullName" type="text" class="field-input"
+                           placeholder="e.g. Jane Doe" value="@Model.FullName" required autofocus />
+                </div>
+                @if (!string.IsNullOrEmpty(Model.FullNameError)) { <div class="field-error">@Model.FullNameError</div> }
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="email">Institutional Email <span class="req">*</span></label>
+                <div class="field-input-wrap">
+                    <i class="bi bi-envelope field-icon"></i>
+                    <input id="email" name="email" type="email" class="field-input has-badge"
+                           placeholder="yourname@mtu.edu.ng"
+                           value="@Model.Email"
+                           pattern="[a-zA-Z0-9._%+\-]+@@mtu\.edu\.ng"
+                           oninput="validateEmail(this)" required />
+                    <span class="email-domain-badge">@@mtu.edu.ng</span>
+                </div>
+                <div class="field-hint">Only @@mtu.edu.ng addresses are accepted.</div>
+                @if (!string.IsNullOrEmpty(Model.EmailError)) { <div class="field-error">@Model.EmailError</div> }
+            </div>
+
+            <div class="section-divider">Senate Position</div>
+
+            <div class="field-group">
+                <label class="field-label" for="senateRole">Senate Role / Position <span class="req">*</span></label>
+                <div class="field-input-wrap">
+                    <i class="bi bi-shield-check field-icon"></i>
+                    <select id="senateRole" name="senateRole" class="field-select" required>
+                        <option value="">Select your position</option>
+                        <option value="Vice-Chancellor"          selected="@(Model.SenateRole == "Vice-Chancellor")">Vice-Chancellor</option>
+                        <option value="Deputy Vice-Chancellor"   selected="@(Model.SenateRole == "Deputy Vice-Chancellor")">Deputy Vice-Chancellor</option>
+                        <option value="Registrar"                selected="@(Model.SenateRole == "Registrar")">Registrar</option>
+                        <option value="Dean of Faculty"          selected="@(Model.SenateRole == "Dean of Faculty")">Dean of Faculty</option>
+                        <option value="Director of Academics"    selected="@(Model.SenateRole == "Director of Academics")">Director of Academics</option>
+                        <option value="Senate Representative"    selected="@(Model.SenateRole == "Senate Representative")">Senate Representative</option>
+                        <option value="Senate Member"            selected="@(Model.SenateRole == "Senate Member")">Senate Member</option>
+                    </select>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.SenateRoleError)) { <div class="field-error">@Model.SenateRoleError</div> }
+            </div>
+
+
+            <div class="section-divider">Password</div>
+
+            <div class="row-2">
+                <div class="field-group">
+                    <label class="field-label" for="password">Password <span class="req">*</span></label>
+                    <div class="field-input-wrap">
+                        <i class="bi bi-lock field-icon"></i>
+                        <input id="password" name="password" type="password" class="field-input"
+                               placeholder="Min. 8 characters" oninput="checkStrength(this.value)"
+                               autocomplete="new-password" required />
+                        <button type="button" class="field-toggle" onclick="togglePass('password','passIcon')">
+                            <i class="bi bi-eye" id="passIcon"></i>
+                        </button>
+                    </div>
+                    <div class="pwd-strength">
+                        <div class="pwd-bars">
+                            <div class="pwd-bar" id="bar1"></div><div class="pwd-bar" id="bar2"></div>
+                            <div class="pwd-bar" id="bar3"></div><div class="pwd-bar" id="bar4"></div>
+                        </div>
+                        <span class="pwd-label" id="pwdLabel">Enter a password</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.PasswordError)) { <div class="field-error">@Model.PasswordError</div> }
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="confirmPassword">Confirm <span class="req">*</span></label>
+                    <div class="field-input-wrap">
+                        <i class="bi bi-lock-fill field-icon"></i>
+                        <input id="confirmPassword" name="confirmPassword" type="password" class="field-input"
+                               placeholder="Re-enter password" autocomplete="new-password" required />
+                        <button type="button" class="field-toggle" onclick="togglePass('confirmPassword','confirmIcon')">
+                            <i class="bi bi-eye" id="confirmIcon"></i>
+                        </button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.ConfirmPasswordError)) { <div class="field-error">@Model.ConfirmPasswordError</div> }
+                </div>
+            </div>
+
+            <button type="submit" class="btn-register">
+                <i class="bi bi-shield-check"></i> Create Senate Account
+            </button>
+        </form>
+    </div>
+
+    <div class="back-link">Already have an account? <a asp-page="/SenateLogin">Sign in here</a></div>
+    <div class="role-links">
+        <a asp-page="/AdminRegister">Register as Admin</a>
+        <a asp-page="/HodRegister">Register as HOD</a>
+    </div>
+</div>
+
+<script>
+    function validateEmail(input) {
+        const valid = /^[a-zA-Z0-9._%+\-]+@@mtu\.edu\.ng$/.test(input.value);
+        input.classList.toggle('invalid', input.value.length > 0 && !valid);
+    }
+    function togglePass(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon  = document.getElementById(iconId);
+        input.type  = input.type === 'password' ? 'text' : 'password';
+        icon.className = input.type === 'text' ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+    function checkStrength(val) {
+        const bars  = ['bar1','bar2','bar3','bar4'].map(id => document.getElementById(id));
+        const label = document.getElementById('pwdLabel');
+        bars.forEach(b => b.className = 'pwd-bar');
+        let score = 0;
+        if (val.length >= 8) score++; if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++; if (/[^A-Za-z0-9]/.test(val)) score++;
+        const levels = [{ cls:'weak',text:'Weak' },{ cls:'fair',text:'Fair' },{ cls:'good',text:'Good' },{ cls:'strong',text:'Strong' }];
+        if (!score) { label.textContent = 'Enter a password'; return; }
+        const lvl = levels[score - 1];
+        for (let i = 0; i < score; i++) bars[i].classList.add(lvl.cls);
+        label.textContent = lvl.text + ' password';
+    }
+</script>
+</body>
+</html>

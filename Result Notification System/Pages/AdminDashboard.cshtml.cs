@@ -13,6 +13,7 @@ namespace Result_Notification_System.Pages
         public int NotifiedCount { get; set; }
         public int UnsentCount { get; set; }
         public List<RecentResultDto> RecentResults { get; set; } = new();
+        public List<DepartmentCountDto> StudentsByDepartment { get; set; } = new();
 
         public class RecentResultDto
         {
@@ -26,16 +27,29 @@ namespace Result_Notification_System.Pages
             public DateTime UploadedAt { get; set; }
         }
 
+        public class DepartmentCountDto
+        {
+            public string Department { get; set; } = string.Empty;
+            public int Count { get; set; }
+        }
+
         public async Task OnGetAsync()
         {
             TotalStudents = await _db.Students.CountAsync();
-            TotalResults  = await _db.Results.CountAsync();
-            NotifiedCount = await _db.Results.CountAsync(r => r.NotificationSent);
-            UnsentCount   = await _db.Results.CountAsync(r => !r.NotificationSent);
+            TotalResults  = await _db.Results.CountAsync(r => r.Status == "Approved");
+            NotifiedCount = await _db.Results.CountAsync(r => r.Status == "Approved" && r.NotificationSent);
+            UnsentCount   = await _db.Results.CountAsync(r => r.Status == "Approved" && !r.NotificationSent);
+
+            StudentsByDepartment = await _db.Students
+                .GroupBy(s => s.Department)
+                .Select(g => new DepartmentCountDto { Department = g.Key, Count = g.Count() })
+                .OrderByDescending(d => d.Count)
+                .ToListAsync();
 
             RecentResults = await _db.Results
                 .Include(r => r.Student)
                 .Include(r => r.Courses)
+                .Where(r => r.Status == "Approved")
                 .OrderByDescending(r => r.UploadedAt)
                 .Take(6)
                 .Select(r => new RecentResultDto

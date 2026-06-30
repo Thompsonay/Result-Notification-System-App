@@ -1,0 +1,141 @@
+@page
+@model Result_Notification_System.Pages.SenateHistoryModel
+@{
+    ViewData["Title"] = "Vote History";
+    Layout = "_SenateLayout";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Vote History</h1>
+        <p class="page-subtitle">A record of all results you have voted on</p>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#f1f8e9; color:#7CB342;"><i class="bi bi-hand-thumbs-up-fill"></i></div>
+            <div class="stat-label">Approvals</div>
+            <div class="stat-value" style="color:#8BC34A;">@Model.TotalApproved</div>
+            <div class="stat-sub">Results I approved</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon rose"><i class="bi bi-hand-thumbs-down-fill"></i></div>
+            <div class="stat-label">Rejections</div>
+            <div class="stat-value" style="color:#ef4444;">@Model.TotalRejected</div>
+            <div class="stat-sub">Results I rejected</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-list-check"></i></div>
+            <div class="stat-label">Total Votes</div>
+            <div class="stat-value">@(Model.TotalApproved + Model.TotalRejected)</div>
+            <div class="stat-sub">All time</div>
+        </div>
+    </div>
+</div>
+
+<!-- History Table -->
+<div class="sa-table-wrapper">
+    @if (Model.Votes != null && Model.Votes.Any())
+    {
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Department</th>
+                    <th>Session / Semester</th>
+                    <th>My Vote</th>
+                    <th>My Comment</th>
+                    <th>Final Outcome</th>
+                    <th>Voted On</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var colors = new[] { "", "blue", "green", "purple", "rose", "sky", "amber" };
+                    int i = 0;
+                }
+                @foreach (var v in Model.Votes)
+                {
+                    var col = colors[i % colors.Length];
+                    var av = string.Join("", v.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0].ToString().ToUpper()));
+                    i++;
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="table-avatar @col">@av</div>
+                                <div>
+                                    <div class="table-name">@v.StudentName</div>
+                                    <div class="table-sub">@v.MatricNumber</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:13px; color:var(--text-muted);">@v.Department</td>
+                        <td style="font-size:13px;">
+                            @v.Session
+                            <div style="font-size:11px; color:var(--text-muted);">@v.Semester</div>
+                        </td>
+                        <td>
+                            @if (v.Vote == "Approved")
+                            {
+                                <span style="background:#f1f8e9; color:#558B2F; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                                    <i class="bi bi-hand-thumbs-up-fill"></i> Approved
+                                </span>
+                            }
+                            else
+                            {
+                                <span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                                    <i class="bi bi-hand-thumbs-down-fill"></i> Rejected
+                                </span>
+                            }
+                        </td>
+                        <td style="font-size:12.5px; color:var(--text-muted); max-width:180px;">
+                            @if (!string.IsNullOrEmpty(v.Comment))
+                            {
+                                <span>"@v.Comment"</span>
+                            }
+                            else
+                            {
+                                <span style="color:var(--text-light);">—</span>
+                            }
+                        </td>
+                        <td>
+                            @switch (v.ResultStatus)
+                            {
+                                case "Approved":
+                                    <span class="badge-sent"><i class="bi bi-patch-check-fill"></i> Approved</span>
+                                    break;
+                                case "Rejected":
+                                    <span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                                        <i class="bi bi-x-circle-fill"></i> Rejected
+                                    </span>
+                                    break;
+                                default:
+                                    <span class="badge-not-linked"><i class="bi bi-hourglass-split"></i> Still Pending</span>
+                                    break;
+                            }
+                        </td>
+                        <td style="color:var(--text-muted); font-size:12px;">@v.VotedAt.ToString("MMM dd, yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-clock-history"></i></div>
+            <div class="empty-title">No votes yet</div>
+            <div class="empty-desc">Your voting history will appear here once you start reviewing submitted results.</div>
+            <a asp-page="/SenateReview" class="btn-primary-dark" style="background:#8BC34A; border:none;">
+                <i class="bi bi-clipboard2-check"></i> Go to Review Queue
+            </a>
+        </div>
+    }
+</div>

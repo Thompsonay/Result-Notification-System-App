@@ -1,0 +1,77 @@
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    bool IsActive(string page) => currentPage.StartsWith(page, StringComparison.OrdinalIgnoreCase);
+    var hodName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? "HOD";
+    var hodDept = User.FindFirst("Department")?.Value ?? "Department";
+}
+
+<nav class="sidebar">
+
+    <!-- Brand -->
+    <div class="sidebar-brand">
+        <div class="brand-logo">
+            <i class="bi bi-building"></i>
+        </div>
+        <div class="brand-text">
+            <span class="brand-name">Result<br/>Archive</span>
+            <span class="brand-sub">HOD Portal</span>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <ul class="sidebar-nav">
+        <span class="nav-section-label">Overview</span>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/HodDashboard") ? "active" : "")"
+               asp-page="/HodDashboard">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+        </li>
+
+        <span class="nav-section-label" style="margin-top:8px;">Students</span>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/HodStudents") ? "active" : "")"
+               asp-page="/HodStudents">
+                <i class="bi bi-people"></i> My Students
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/HodStudentImport") ? "active" : "")"
+               asp-page="/HodStudentImport">
+                <i class="bi bi-file-earmark-excel"></i> Import Students
+            </a>
+        </li>
+
+        <span class="nav-section-label" style="margin-top:8px;">Results</span>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/HodResultUpload") ? "active" : "")"
+               asp-page="/HodResultUpload">
+                <i class="bi bi-cloud-upload"></i> Upload Results
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/HodResults") ? "active" : "")"
+               asp-page="/HodResults">
+                <i class="bi bi-file-text"></i> Submitted Results
+            </a>
+        </li>
+    </ul>
+
+    <!-- HOD + Logout -->
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="sidebar-user-avatar"><i class="bi bi-person-fill"></i></div>
+            <div class="sidebar-user-info">
+                <div class="sidebar-user-name">@hodName</div>
+                <div class="sidebar-user-role">HOD &mdash; @hodDept</div>
+            </div>
+        </div>
+        <form method="post" asp-page="/HodLogout" style="margin-top:10px;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="sidebar-logout-btn">
+                <i class="bi bi-box-arrow-left"></i> Sign Out
+            </button>
+        </form>
+    </div>
+
+</nav>

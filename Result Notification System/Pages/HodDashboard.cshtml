@@ -1,0 +1,216 @@
+@page
+@model Result_Notification_System.Pages.HodDashboardModel
+@{
+    ViewData["Title"] = "HOD Dashboard";
+    Layout = "_HodLayout";
+}
+
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+    <div style="position:relative;z-index:1;">
+        <div class="wb-label">HOD Portal &mdash; @Model.HodFullName</div>
+        <div class="wb-title">@(string.IsNullOrEmpty(Model.DepartmentName) ? "Your Department" : "Dept. of " + Model.DepartmentName)</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
+            @if (!string.IsNullOrEmpty(Model.CollegeName))
+            {
+                <span style="background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff;
+                             border-radius:20px; padding:3px 12px; font-size:12px; font-weight:600; letter-spacing:.3px;">
+                    <i class="bi bi-mortarboard-fill" style="margin-right:4px;"></i>@Model.CollegeName
+                </span>
+            }
+            @if (!string.IsNullOrEmpty(Model.DepartmentName))
+            {
+                <span style="background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff;
+                             border-radius:20px; padding:3px 12px; font-size:12px; font-weight:600; letter-spacing:.3px;">
+                    <i class="bi bi-building" style="margin-right:4px;"></i>@Model.DepartmentName
+                </span>
+            }
+        </div>
+        <div class="wb-sub" style="margin-top:8px;">Upload semester results and submit them to the Senate for approval.</div>
+    </div>
+    <div class="wb-actions">
+        <a asp-page="/HodStudentImport" class="btn-wb-outline">
+            <i class="bi bi-filetype-csv"></i> Import Students
+        </a>
+        <a asp-page="/HodResultUpload" class="btn-wb-primary">
+            <i class="bi bi-cloud-upload"></i> Upload Results
+        </a>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon indigo"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-label">My Students</div>
+            <div class="stat-value">@Model.TotalStudents</div>
+            <div class="stat-sub">Registered in my department</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-send-fill"></i></div>
+            <div class="stat-label">Submitted</div>
+            <div class="stat-value">@Model.TotalSubmitted</div>
+            <div class="stat-sub">Sent to Senate</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-label">Pending Review</div>
+            <div class="stat-value">@Model.PendingCount</div>
+            <div class="stat-sub">Awaiting Senate vote</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-patch-check-fill"></i></div>
+            <div class="stat-label">Approved</div>
+            <div class="stat-value">@Model.ApprovedCount</div>
+            <div class="stat-sub">Cleared by Senate</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a asp-page="/HodStudents" class="quick-action">
+            <div class="qa-icon" style="background:#f8e8f8;color:#6C006D;"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="qa-title">My Students</div>
+                <div class="qa-desc">View and manage your department students</div>
+            </div>
+            <i class="bi bi-chevron-right qa-arrow"></i>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-page="/HodStudentImport" class="quick-action">
+            <div class="qa-icon" style="background:#f1f8e9;color:#7CB342;"><i class="bi bi-filetype-csv"></i></div>
+            <div>
+                <div class="qa-title">Import Students</div>
+                <div class="qa-desc">Upload CSV file with student records</div>
+            </div>
+            <i class="bi bi-chevron-right qa-arrow"></i>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-page="/HodResultUpload" class="quick-action">
+            <div class="qa-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-cloud-upload-fill"></i></div>
+            <div>
+                <div class="qa-title">Upload Results</div>
+                <div class="qa-desc">Upload and submit results to Senate</div>
+            </div>
+            <i class="bi bi-chevron-right qa-arrow"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Rejected Results Alert -->
+@if (Model.RejectedCount > 0)
+{
+    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:16px 20px; margin-bottom:24px; display:flex; align-items:center; gap:14px;">
+        <i class="bi bi-exclamation-triangle-fill" style="font-size:22px; color:#dc2626; flex-shrink:0;"></i>
+        <div>
+            <div style="font-size:14px; font-weight:700; color:#b91c1c;">@Model.RejectedCount result(s) were rejected by the Senate</div>
+            <div style="font-size:12.5px; color:#dc2626; margin-top:2px;">Review the Senate comments and re-upload the corrected results.</div>
+        </div>
+        <a asp-page="/HodResults" asp-route-filter="rejected" class="btn-primary-dark" style="margin-left:auto; background:#dc2626; flex-shrink:0; font-size:12.5px; padding:8px 16px;">
+            View Rejected
+        </a>
+    </div>
+}
+
+<!-- Recent Submissions -->
+<div class="sa-card">
+    <div class="sa-card-header">
+        <div>
+            <div class="sa-card-title">Recent Submissions</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Results you have submitted for Senate review</div>
+        </div>
+        <a asp-page="/HodResults" class="btn-outline-dark" style="padding:7px 14px;font-size:12.5px;">
+            View All
+        </a>
+    </div>
+
+    @if (Model.RecentResults != null && Model.RecentResults.Any())
+    {
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Session / Semester</th>
+                    <th>Courses</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var colors = new[] { "", "blue", "green", "purple", "rose", "sky" };
+                    int i = 0;
+                }
+                @foreach (var r in Model.RecentResults)
+                {
+                    var col = colors[i % colors.Length];
+                    var av = string.Join("", r.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0].ToString().ToUpper()));
+                    i++;
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="table-avatar @col">@av</div>
+                                <div>
+                                    <div class="table-name">@r.StudentName</div>
+                                    <div class="table-sub">@r.MatricNumber</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:13px;">
+                            @r.Session
+                            <div style="font-size:11px;color:var(--text-muted);">@r.Semester</div>
+                        </td>
+                        <td>
+                            <span style="background:#f3f4f6;color:var(--text-mid);padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;">
+                                @r.CourseCount course@(r.CourseCount == 1 ? "" : "s")
+                            </span>
+                        </td>
+                        <td>
+                            @switch (r.Status)
+                            {
+                                case "Approved":
+                                    <span style="background:#f1f8e9;color:#558B2F;padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;">
+                                        <i class="bi bi-patch-check-fill"></i> Approved
+                                    </span>
+                                    break;
+                                case "Rejected":
+                                    <span style="background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;">
+                                        <i class="bi bi-x-circle-fill"></i> Rejected
+                                    </span>
+                                    break;
+                                default:
+                                    <span style="background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;">
+                                        <i class="bi bi-hourglass-split"></i> Pending
+                                    </span>
+                                    break;
+                            }
+                        </td>
+                        <td style="color:var(--text-muted);font-size:12px;">@r.UploadedAt.ToString("MMM dd, yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-send"></i></div>
+            <div class="empty-title">No results submitted yet</div>
+            <div class="empty-desc">Start by importing your students, then upload and submit results to the Senate for review.</div>
+            <a asp-page="/HodStudentImport" class="btn-primary-dark">
+                <i class="bi bi-file-earmark-excel"></i> Import Students First
+            </a>
+        </div>
+    }
+</div>

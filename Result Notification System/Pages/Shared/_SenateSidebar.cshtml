@@ -1,0 +1,65 @@
+@{
+    var currentPage  = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    bool IsActive(string page) => currentPage.StartsWith(page, StringComparison.OrdinalIgnoreCase);
+    var senateName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? "Senator";
+    var senateRole = User.FindFirst("SenateRole")?.Value ?? "Senate Member";
+}
+
+<nav class="sidebar">
+
+    <!-- Brand -->
+    <div class="sidebar-brand">
+        <div class="brand-logo" style="background:#8BC34A; box-shadow:0 4px 12px rgba(139,195,74,.45);">
+            <i class="bi bi-shield-check"></i>
+        </div>
+        <div class="brand-text">
+            <span class="brand-name">Result<br/>Archive</span>
+            <span class="brand-sub">Senate Portal</span>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <ul class="sidebar-nav">
+        <span class="nav-section-label">Overview</span>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/SenateDashboard") ? "active" : "")"
+               asp-page="/SenateDashboard">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+        </li>
+
+        <span class="nav-section-label" style="margin-top:8px;">Review Queue</span>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/SenateReview") ? "active" : "")"
+               asp-page="/SenateReview">
+                <i class="bi bi-clipboard2-check"></i> Pending Review
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/SenateHistory") ? "active" : "")"
+               asp-page="/SenateHistory">
+                <i class="bi bi-clock-history"></i> Vote History
+            </a>
+        </li>
+    </ul>
+
+    <!-- Senate Member + Logout -->
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="sidebar-user-avatar" style="background:rgba(139,195,74,.2); border-color:rgba(139,195,74,.4); color:#c5e69a;">
+                <i class="bi bi-person-fill"></i>
+            </div>
+            <div class="sidebar-user-info">
+                <div class="sidebar-user-name">@senateName</div>
+                <div class="sidebar-user-role">@senateRole</div>
+            </div>
+        </div>
+        <form method="post" asp-page="/SenateLogout" style="margin-top:10px;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="sidebar-logout-btn">
+                <i class="bi bi-box-arrow-left"></i> Sign Out
+            </button>
+        </form>
+    </div>
+
+</nav>

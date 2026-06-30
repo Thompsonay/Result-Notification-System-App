@@ -12,40 +12,39 @@
         </div>
         <div class="brand-text">
             <span class="brand-name">Result<br/>Archive</span>
-            <span class="brand-sub">Academic Governance</span>
+            <span class="brand-sub">Admin Portal</span>
         </div>
     </div>
 
     <!-- Navigation -->
     <ul class="sidebar-nav">
+        <span class="nav-section-label">Overview</span>
         <li class="nav-item">
             <a class="nav-link @(IsActive("/AdminDashboard") ? "active" : "")"
                asp-page="/AdminDashboard">
                 <i class="bi bi-grid-1x2"></i> Dashboard
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link @(IsActive("/AdminStudents") ? "active" : "")"
-               asp-page="/AdminStudents">
-                <i class="bi bi-mortarboard"></i> Students
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(IsActive("/AdminResultsUpload") ? "active" : "")"
-               asp-page="/AdminResultsUpload">
-                <i class="bi bi-upload"></i> Upload Results
-            </a>
-        </li>
+
+        <span class="nav-section-label" style="margin-top:8px;">Notifications</span>
         <li class="nav-item">
             <a class="nav-link @(IsActive("/AdminResults") ? "active" : "")"
                asp-page="/AdminResults">
-                <i class="bi bi-file-text"></i> Results
+                <i class="bi bi-send-check"></i> Send Notifications
             </a>
         </li>
-        <li class="nav-item" style="margin-top:auto; border-top:1px solid var(--sidebar-border); padding-top:8px; margin-top:16px;">
+        <li class="nav-item">
+            <a class="nav-link @(IsActive("/AdminStudents") ? "active" : "")"
+               asp-page="/AdminStudents">
+                <i class="bi bi-people"></i> Students & Parents
+            </a>
+        </li>
+
+        <span class="nav-section-label" style="margin-top:8px;">Accounts</span>
+        <li class="nav-item">
             <a class="nav-link @(IsActive("/AdminRegister") ? "active" : "")"
                asp-page="/AdminRegister">
-                <i class="bi bi-person-plus"></i> Register Admin
+                <i class="bi bi-person-gear"></i> Manage Accounts
             </a>
         </li>
     </ul>
